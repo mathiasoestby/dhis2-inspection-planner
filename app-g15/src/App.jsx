@@ -17,41 +17,30 @@ function AppContent() {
     const [selectedSchool, setSelectedSchool] = useState(null)
     const [inspections, setInspections] = useState([])
     const [summary, setSummary] = useState(null)
+    const [formData, setFormData] = useState({})
 
-    // Legg til initial formData for å unngå undefined-feil
-    const [formData, setFormData] = useState({
-        learners: "",
-        teachers: "",
-        classrooms: "",
-        toilets: "",
-        textbooks: "",
-        seats: "",
-        femaleLearners: "",
-        maleLearners: "",
-        femaleTeachers: "",
-        maleTeachers: "",
-    })
-
-    // Når man starter inspeksjon fra Planner
     const handleStartInspection = (school) => {
+        setFormData({})
         setSelectedSchool(school)
         setActive("form")
     }
 
-    // Når brukeren trykker Submit Inspection
     const handleSubmitInspection = (values) => {
-        // Beregn ratios og GPI automatisk
-        const learners = parseFloat(values.learners) || 0
-        const teachers = parseFloat(values.teachers) || 0
-        const classrooms = parseFloat(values.classrooms) || 0
-        const toilets = parseFloat(values.toilets) || 0
-        const textbooks = parseFloat(values.textbooks) || 0
-        const seats = parseFloat(values.seats) || 0
-        const femaleLearners = parseFloat(values.femaleLearners) || 0
-        const maleLearners = parseFloat(values.maleLearners) || 0
-        const femaleTeachers = parseFloat(values.femaleTeachers) || 0
-        const maleTeachers = parseFloat(values.maleTeachers) || 0
+        const toNum = (v) => (v === "" || v == null ? 0 : Number(v))
 
+        // Henter riktig fra InspectionForm.jsx
+        const learners = toNum(values.learners)
+        const teachers = toNum(values.teachers)
+        const classrooms = toNum(values.classrooms)
+        const toilets = toNum(values.toilets) // kan legges til i skjema senere
+        const textbooks = toNum(values.textbooks)
+        const seats = toNum(values.seats)
+        const femaleLearners = toNum(values.femaleLearners)
+        const maleLearners = toNum(values.maleLearners)
+        const femaleTeachers = toNum(values.femaleTeachers)
+        const maleTeachers = toNum(values.maleTeachers)
+
+        // Beregner ratioer basert på UiO-krav
         const ratios = {
             seatPerLearner: learners > 0 ? seats / learners : 0,
             textbookPerLearner: learners > 0 ? textbooks / learners : 0,
@@ -60,14 +49,42 @@ function AppContent() {
             learnersPerToilet: toilets > 0 ? learners / toilets : 0,
             gpi:
                 maleLearners > 0 && maleTeachers > 0
-                    ? (femaleLearners / maleLearners + femaleTeachers / maleTeachers) / 2
+                    ? (femaleLearners / Math.max(maleLearners, 1) +
+                       femaleTeachers / Math.max(maleTeachers, 1)) / 2
                     : 0,
         }
 
+        // Standardverdier fra oppgavetekst (Edutopia)
+        const standards = {
+            seatPerLearner: { cmp: ">=", target: 1 },
+            textbookPerLearner: { cmp: ">=", target: 1 },
+            learnersPerTeacher: { cmp: "<", target: 45 },
+            learnersPerClassroom: { cmp: "<", target: 53 },
+            learnersPerToilet: { cmp: "<", target: 25 },
+            gpi: { cmp: "≈", target: 1, tolerance: 0.2 },
+        }
+
+        // Evaluering
+        const ok = {
+            seatPerLearner: ratios.seatPerLearner >= 1,
+            textbookPerLearner: ratios.textbookPerLearner >= 1,
+            learnersPerTeacher: ratios.learnersPerTeacher < 45,
+            learnersPerClassroom: ratios.learnersPerClassroom < 53,
+            learnersPerToilet: ratios.learnersPerToilet < 25,
+            gpi: ratios.gpi >= 0.8 && ratios.gpi <= 1.2,
+        }
+
+        // Samlet datastruktur for oppsummering
         const data = {
             school: selectedSchool?.name || "Unknown School",
+            schoolId: selectedSchool?.id || null,
+            reportDate: values.reportDate || null,
+            complete: values.complete || false,
+            notes: values.notes || "",
             values,
             ratios,
+            standards,
+            ok,
             submittedAt: new Date().toISOString(),
         }
 
@@ -85,41 +102,23 @@ function AppContent() {
     return (
         <Box padding="16px">
             <TabBar>
-                <Tab
-                    selected={active === "planner"}
-                    onClick={() => setActive("planner")}
-                >
+                <Tab selected={active === "planner"} onClick={() => setActive("planner")}>
                     Planner
                 </Tab>
-                <Tab
-                    selected={active === "form"}
-                    disabled={!selectedSchool}
-                    onClick={() => setActive("form")}
-                >
+                <Tab selected={active === "form"} disabled={!selectedSchool} onClick={() => setActive("form")}>
                     Inspection Form
                 </Tab>
-                <Tab
-                    selected={active === "summary"}
-                    disabled={!summary}
-                    onClick={() => setActive("summary")}
-                >
+                <Tab selected={active === "summary"} disabled={!summary} onClick={() => setActive("summary")}>
                     Summary
                 </Tab>
-                <Tab
-                    selected={active === "dashboard"}
-                    onClick={() => setActive("dashboard")}
-                >
+                <Tab selected={active === "dashboard"} onClick={() => setActive("dashboard")}>
                     Dashboard
                 </Tab>
             </TabBar>
 
             {active === "planner" && (
-                <PlannerView
-                    inspections={inspections}
-                    onStartInspection={handleStartInspection}
-                />
+                <PlannerView inspections={inspections} onStartInspection={handleStartInspection} />
             )}
-
             {active === "form" && selectedSchool && (
                 <InspectionForm
                     school={selectedSchool}
@@ -128,14 +127,10 @@ function AppContent() {
                     onSubmit={handleSubmitInspection}
                 />
             )}
-
             {active === "summary" && summary && (
                 <ReportSummary summary={summary} onDone={handleSummaryDone} />
             )}
-
-            {active === "dashboard" && (
-                <DashboardView inspections={inspections} />
-            )}
+            {active === "dashboard" && <DashboardView inspections={inspections} />}
         </Box>
     )
 }

@@ -1,80 +1,118 @@
+// ReportSummary.jsx
 import React from "react"
-import { Card, Button, Tag, Box } from "@dhis2/ui"
+import {
+    Box,
+    Card,
+    Button,
+    Divider,
+    Tag,
+    NoticeBox,
+    DataTable,
+    DataTableHead,
+    DataTableRow,
+    DataTableColumnHeader,
+    DataTableBody,
+    DataTableCell,
+} from "@dhis2/ui"
+
+/**
+ * ReportSummary.jsx
+ * -------------------------------------------------------------
+ * Oppsummeringsside etter fullført inspeksjonsskjema.
+ * Viser nøkkelindikatorer (ratios) og vurdering mot standard.
+ * -------------------------------------------------------------
+ */
 
 export default function ReportSummary({ summary, onDone }) {
     if (!summary) return null
-    const { school, values, ratios, ok } = summary
 
-    const Item = ({ label, value, good }) => (
-        <Box display="flex" justify="space-between" align="center" padding="6px 0">
-            <div>{label}</div>
-            <Tag positive={good} negative={!good}>
-                {String(value) ?? "—"}
-            </Tag>
-        </Box>
-    )
+    const { school, reportDate, ratios, standards, ok, submittedAt } = summary
 
-    const toFixedOrDash = (val, digits = 2) =>
-        typeof val === "number" && !isNaN(val) ? val.toFixed(digits) : "—"
+    const indicators = [
+        { key: "seatPerLearner", label: "Seats per learner", unit: "≥ 1" },
+        { key: "textbookPerLearner", label: "Textbooks per learner", unit: "≥ 1" },
+        { key: "learnersPerTeacher", label: "Learners per teacher", unit: "< 45" },
+        { key: "learnersPerClassroom", label: "Learners per classroom", unit: "< 53" },
+        { key: "learnersPerToilet", label: "Learners per toilet", unit: "< 25" },
+    ]
 
     return (
-        <Card>
-            <Box padding="32px" maxWidth="700px" margin="0 auto">
-                <h3 style={{ marginBottom: "16px" }}>{school?.displayName}</h3>
+        <Box
+            maxWidth="900px"
+            margin="auto"
+            background="#fff"
+            borderRadius="6px"
+            border="1px solid #e3e6eb"
+            padding="32px"
+            boxShadow="0 1px 3px rgba(0,0,0,0.05)"
+        >
+            <h2 style={{ marginBottom: "4px" }}>Inspection Summary</h2>
+            <p style={{ color: "#666", marginBottom: "12px" }}>
+                Below is an overview of calculated ratios and their compliance
+                with the Edutopia school inspection standards.
+            </p>
 
-                <Box display="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-                    <Box>
-                        <h4 style={{ marginBottom: "8px" }}>Submitted values</h4>
-                        {Object.entries(values).map(([k, v]) => (
-                            <Item key={k} label={capitalize(k)} value={v} good />
-                        ))}
-                    </Box>
+            <Divider margin="12px 0" />
 
-                    <Box>
-                        <h4 style={{ marginBottom: "8px" }}>Ratios</h4>
-                        <Item
-                            label="Seats per learner"
-                            value={toFixedOrDash(ratios?.seatPerLearner)}
-                            good={ok?.seatPerLearner}
-                        />
-                        <Item
-                            label="Textbooks per learner"
-                            value={toFixedOrDash(ratios?.textbookPerLearner)}
-                            good={ok?.textbookPerLearner}
-                        />
-                        <Item
-                            label="Learners per teacher"
-                            value={toFixedOrDash(ratios?.learnersPerTeacher, 1)}
-                            good={ok?.learnersPerTeacher}
-                        />
-                        <Item
-                            label="Learners per classroom"
-                            value={toFixedOrDash(ratios?.learnersPerClassroom, 1)}
-                            good={ok?.learnersPerClassroom}
-                        />
-                        <Item
-                            label="Learners per toilet"
-                            value={toFixedOrDash(ratios?.learnersPerToilet, 1)}
-                            good={ok?.learnersPerToilet}
-                        />
-                        <Item
-                            label="Gender Parity Index (GPI)"
-                            value={toFixedOrDash(ratios?.gpi, 2)}
-                            good={ok?.gpi}
-                        />
-                    </Box>
-                </Box>
-
-                <Box marginTop="24px" display="flex" justify="flex-end">
-                    <Button primary onClick={onDone}>
-                        Continue
-                    </Button>
-                </Box>
+            <Box marginBottom="12px">
+                <Tag positive>{school}</Tag>{" "}
+                <Tag neutral>{new Date(reportDate).toLocaleDateString()}</Tag>{" "}
+                <Tag neutral>Submitted {new Date(submittedAt).toLocaleString()}</Tag>
             </Box>
-        </Card>
-    )
-}
 
-function capitalize(str = "") {
-    return str.charAt(0).toUpperCase() + str.slice(1)
+            <NoticeBox success title="Inspection completed successfully">
+                Your inspection data was recorded. Review the key performance
+                indicators below before proceeding to the dashboard.
+            </NoticeBox>
+
+            <Divider margin="16px 0" />
+
+            <Card padding="16px" background="#fafafa">
+                <h4 style={{ marginBottom: "8px" }}>Key Ratios</h4>
+
+                <DataTable>
+                    <DataTableHead>
+                        <DataTableRow>
+                            <DataTableColumnHeader>Indicator</DataTableColumnHeader>
+                            <DataTableColumnHeader>Value</DataTableColumnHeader>
+                            <DataTableColumnHeader>Standard</DataTableColumnHeader>
+                            <DataTableColumnHeader>Status</DataTableColumnHeader>
+                        </DataTableRow>
+                    </DataTableHead>
+                    <DataTableBody>
+                        {indicators.map((ind) => {
+                            const value = ratios[ind.key]?.toFixed(2)
+                            const isOk = ok[ind.key]
+                            return (
+                                <DataTableRow key={ind.key}>
+                                    <DataTableCell>{ind.label}</DataTableCell>
+                                    <DataTableCell>{value}</DataTableCell>
+                                    <DataTableCell>{ind.unit}</DataTableCell>
+                                    <DataTableCell>
+                                        {isOk ? (
+                                            <Tag positive>Meets standard</Tag>
+                                        ) : (
+                                            <Tag negative>Below standard</Tag>
+                                        )}
+                                    </DataTableCell>
+                                </DataTableRow>
+                            )
+                        })}
+                    </DataTableBody>
+                </DataTable>
+            </Card>
+
+            <Divider margin="20px 0" />
+
+
+            <Box display="flex" justify="flex-end" gap="12px">
+                <Button secondary onClick={() => window.history.back()}>
+                    Back
+                </Button>
+                <Button primary onClick={onDone}>
+                    Proceed to Dashboard
+                </Button>
+            </Box>
+        </Box>
+    )
 }

@@ -1,127 +1,226 @@
-import React from 'react'
-import { Box, InputField, Button, NoticeBox } from '@dhis2/ui'
+import React, { useState } from "react"
+import {
+    Box,
+    Button,
+    InputField,
+    Divider,
+    SingleSelect,
+    SingleSelectOption,
+    FieldGroup,
+    Radio,
+    Checkbox,
+    Help,
+    TextAreaField,
+    Tag,
+} from "@dhis2/ui"
 
-export default function InspectionForm({
-    school,
-    onSubmit,
-    formData = {},
-    setFormData = () => {},
-}) {
-    const handleChange = (field, value) => {
-        setFormData({ ...formData, [field]: value })
-    }
+export default function InspectionForm({ school, onSubmit, formData = {}, setFormData = () => {} }) {
+    const [saving, setSaving] = useState(false)
+    const [notes, setNotes] = useState([])
+    const [newNote, setNewNote] = useState("")
+    const [addingNote, setAddingNote] = useState(false)
+
+    const handleChange = (f, v) => setFormData({ ...formData, [f]: v })
 
     const handleSubmit = () => {
-        if (!formData.learners || !formData.teachers) {
-            alert('Please fill in all required fields before submitting.')
+        if (!formData.reportDate) {
+            alert("Please select a report date before submitting.")
             return
         }
-        onSubmit(formData)
+        setSaving(true)
+        setTimeout(() => {
+            setSaving(false)
+            onSubmit(formData)
+        }, 800)
+    }
+
+    const handleAddNote = () => {
+        if (!newNote.trim()) return
+        const note = { id: Date.now(), text: newNote.trim(), date: new Date().toLocaleString() }
+        setNotes([note, ...notes])
+        setNewNote("")
+        setAddingNote(false)
     }
 
     return (
-        <Box
-            padding="32px"
-            marginLeft="48px"
-            maxWidth="600px"
-            background="var(--colors-grey050)"
-            borderRadius="8px"
-            elevation="medium"
-        >
-            <h2 style={{ marginBottom: '1rem', color: 'var(--colors-grey900)' }}>
-                School Inspection Form
-            </h2>
+        <Box maxWidth="900px" margin="auto" background="#fff" borderRadius="6px" padding="24px">
+            {/* --- HEADER / INTRO --- */}
+            <h2 style={{ marginBottom: "8px" }}>School inspection in Edutopia</h2>
+            <Divider margin="1px 0" />
 
-            <NoticeBox title="Inspecting" info>
-                School: <strong>{school?.name}</strong>
-            </NoticeBox>
+            {/* ---------- BASIC INFO ---------- */}
+            <h4>Basic Information</h4>
+            <InputField
+                required
+                label="Report date"
+                type="date"
+                value={formData.reportDate || ""}
+                onChange={({ value }) => handleChange("reportDate", value)}
+            />
+            <InputField required label="Organisation unit" value={school?.parent || ""} disabled />
 
-            <Box marginTop="16px">
-                <InputField
-                    label="Number of learners"
-                    type="number"
-                    value={formData.learners || ''}
-                    onChange={({ value }) => handleChange('learners', value)}
-                    dense
-                />
+            {/* ---------- LEARNING ENVIRONMENT ---------- */}
+            <Divider margin="1px 0" />
+            <h4>Learning Environment</h4>
+            <InputField label="Number of learners" type="number" value={formData.learners || ""}
+                onChange={({ value }) => handleChange("learners", value)} dense />
+            <Divider margin="10px 0" />
+            <InputField label="Number of teachers" type="number" value={formData.teachers || ""}
+                onChange={({ value }) => handleChange("teachers", value)} dense />
+            <Divider margin="10px 0" />
+            <InputField label="Number of textbooks" type="number" value={formData.textbooks || ""}
+                onChange={({ value }) => handleChange("textbooks", value)} dense />
+            <Divider margin="10px 0" />
+            <InputField label="Number of seats/desks" type="number" value={formData.seats || ""}
+                onChange={({ value }) => handleChange("seats", value)} dense />
+            <Divider margin="10px 0" />
+            <InputField label="Total number of classrooms" type="number" value={formData.classrooms || ""}
+                onChange={({ value }) => handleChange("classrooms", value)} />
+            <Divider margin="10px 0" />
+            <InputField label="Number of classrooms that are clean and secure" type="number"
+                value={formData.cleanClassrooms || ""}
+                onChange={({ value }) => handleChange("cleanClassrooms", value)} />
 
-                <InputField
-                    label="Number of teachers"
-                    type="number"
-                    value={formData.teachers || ''}
-                    onChange={({ value }) => handleChange('teachers', value)}
-                    dense
-                />
+            {/* ---------- INFRASTRUCTURE ---------- */}
+            <Divider margin="1px 0" />
+            <h4>Infrastructure and Facilities</h4>
+            <FieldGroup>
+                <Help>Does the school have a computer lab available for learners?</Help>
+                <Radio label="Yes" name="computerLab" checked={formData.computerLab === "yes"}
+                    onChange={() => handleChange("computerLab", "yes")} />
+                <Radio label="No" name="computerLab" checked={formData.computerLab === "no"}
+                    onChange={() => handleChange("computerLab", "no")} />
+            </FieldGroup>
+            <Help>The computer lab is in good condition</Help>
+            <SingleSelect label="The computer lab is in good condition"
+                selected={formData.computerLabCondition || ""}
+                onChange={({ selected }) => handleChange("computerLabCondition", selected)}>
+                <SingleSelectOption label="Strongly disagree" value="1" />
+                <SingleSelectOption label="Disagree" value="2" />
+                <SingleSelectOption label="Undecided" value="3" />
+                <SingleSelectOption label="Agree" value="4" />
+                <SingleSelectOption label="Strongly agree" value="5" />
+            </SingleSelect>
 
-                <InputField
-                    label="Number of classrooms"
-                    type="number"
-                    value={formData.classrooms || ''}
-                    onChange={({ value }) => handleChange('classrooms', value)}
-                    dense
-                />
+            {/* Electricity */}
+            <FieldGroup>
+                <Divider margin="1px 0" />
+                <Help>Does the school have a stable electricity supply?</Help>
+                <Radio label="Yes" name="electricity" checked={formData.electricity === "yes"}
+                    onChange={() => handleChange("electricity", "yes")} />
+                <Radio label="No" name="electricity" checked={formData.electricity === "no"}
+                    onChange={() => handleChange("electricity", "no")} />
+            </FieldGroup>
+            <Help>The electricity supply is in good condition</Help>
+            <SingleSelect label="The electricity supply is in good condition"
+                selected={formData.electricityCondition || ""}
+                onChange={({ selected }) => handleChange("electricityCondition", selected)}>
+                <SingleSelectOption label="Strongly disagree" value="1" />
+                <SingleSelectOption label="Disagree" value="2" />
+                <SingleSelectOption label="Undecided" value="3" />
+                <SingleSelectOption label="Agree" value="4" />
+                <SingleSelectOption label="Strongly agree" value="5" />
+            </SingleSelect>
 
-                <InputField
-                    label="Number of toilets"
-                    type="number"
-                    value={formData.toilets || ''}
-                    onChange={({ value }) => handleChange('toilets', value)}
-                    dense
-                />
+            {/* Library */}
+            <FieldGroup>
+                <Divider margin="1px 0" />
+                <Help>Does the school have a library for learners?</Help>
+                <Radio label="Yes" name="library" checked={formData.library === "yes"}
+                    onChange={() => handleChange("library", "yes")} />
+                <Radio label="No" name="library" checked={formData.library === "no"}
+                    onChange={() => handleChange("library", "no")} />
+            </FieldGroup>
+            <Help>The school library is in good condition</Help>
+            <SingleSelect label="The school library is in good condition"
+                selected={formData.libraryCondition || ""}
+                onChange={({ selected }) => handleChange("libraryCondition", selected)}>
+                <SingleSelectOption label="Strongly disagree" value="1" />
+                <SingleSelectOption label="Disagree" value="2" />
+                <SingleSelectOption label="Undecided" value="3" />
+                <SingleSelectOption label="Agree" value="4" />
+                <SingleSelectOption label="Strongly agree" value="5" />
+            </SingleSelect>
 
-                <InputField
-                    label="Number of textbooks"
-                    type="number"
-                    value={formData.textbooks || ''}
-                    onChange={({ value }) => handleChange('textbooks', value)}
-                    dense
-                />
+            {/* ---------- HYGIENE ---------- */}
+            <Divider margin="1px 0" />
+            <h4>Hygiene and Sanitation</h4>
+            <FieldGroup>
+                <Help>Does the school have handwashing facilities?</Help>
+                <Radio label="Yes" name="handwash" checked={formData.handwash === "yes"}
+                    onChange={() => handleChange("handwash", "yes")} />
+                <Radio label="No" name="handwash" checked={formData.handwash === "no"}
+                    onChange={() => handleChange("handwash", "no")} />
+            </FieldGroup>
+            <Help>The handwashing facilities are in good condition</Help>
+            <SingleSelect label="The handwashing facilities are in good condition"
+                selected={formData.handwashCondition || ""}
+                onChange={({ selected }) => handleChange("handwashCondition", selected)}>
+                <SingleSelectOption label="Strongly disagree" value="1" />
+                <SingleSelectOption label="Disagree" value="2" />
+                <SingleSelectOption label="Undecided" value="3" />
+                <SingleSelectOption label="Agree" value="4" />
+                <SingleSelectOption label="Strongly agree" value="5" />
+            </SingleSelect>
 
-                <InputField
-                    label="Number of seats/desks"
-                    type="number"
-                    value={formData.seats || ''}
-                    onChange={({ value }) => handleChange('seats', value)}
-                    dense
-                />
+            {/* ---------- SAFETY ---------- */}
+            <Divider margin="1px 0" />
+            <h4>Safety and Environment</h4>
+            <FieldGroup>
+                <Help>Does the school have a yard or playground area?</Help>
+                <Radio label="Yes" name="yard" checked={formData.yard === "yes"}
+                    onChange={() => handleChange("yard", "yes")} />
+                <Radio label="No" name="yard" checked={formData.yard === "no"}
+                    onChange={() => handleChange("yard", "no")} />
+            </FieldGroup>
+            <Help>The yard/playground is kept clean, tidy and safe</Help>
+            <SingleSelect label="The yard/playground is kept clean, tidy and safe"
+                selected={formData.yardCondition || ""}
+                onChange={({ selected }) => handleChange("yardCondition", selected)}>
+                <SingleSelectOption label="Strongly disagree" value="1" />
+                <SingleSelectOption label="Disagree" value="2" />
+                <SingleSelectOption label="Undecided" value="3" />
+                <SingleSelectOption label="Agree" value="4" />
+                <SingleSelectOption label="Strongly agree" value="5" />
+            </SingleSelect>
 
-                <InputField
-                    label="Female learners"
-                    type="number"
-                    value={formData.femaleLearners || ''}
-                    onChange={({ value }) => handleChange('femaleLearners', value)}
-                    dense
-                />
-
-                <InputField
-                    label="Male learners"
-                    type="number"
-                    value={formData.maleLearners || ''}
-                    onChange={({ value }) => handleChange('maleLearners', value)}
-                    dense
-                />
-
-                <InputField
-                    label="Female teachers"
-                    type="number"
-                    value={formData.femaleTeachers || ''}
-                    onChange={({ value }) => handleChange('femaleTeachers', value)}
-                    dense
-                />
-
-                <InputField
-                    label="Male teachers"
-                    type="number"
-                    value={formData.maleTeachers || ''}
-                    onChange={({ value }) => handleChange('maleTeachers', value)}
-                    dense
-                />
-
-                <Box marginTop="24px">
-                    <Button primary onClick={handleSubmit}>
-                        Submit inspection
-                    </Button>
+            {/* ---------- NOTES (rett over status) ---------- */}
+            <Divider margin="10px 0" />
+            <h4>Notes</h4>
+            {addingNote ? (
+                <Box>
+                    <TextAreaField label="Write note" value={newNote}
+                        onChange={({ value }) => setNewNote(value)} />
+                    <Box marginTop="8px" display="flex" gap="8px">
+                        <Button small primary onClick={handleAddNote}>Add note</Button>
+                        <Button small secondary onClick={() => { setAddingNote(false); setNewNote("") }}>Cancel</Button>
+                    </Box>
                 </Box>
+            ) : (
+                <Button small secondary onClick={() => setAddingNote(true)}>Write note</Button>
+            )}
+            <Divider margin="10px 0" />
+            {notes.length === 0 ? <p style={{ color: "#666" }}>No notes added yet.</p> : (
+                notes.map(n => (
+                    <Box key={n.id} padding="8px 0" borderBottom="1px solid #eee">
+                        <p style={{ margin: "0 0 4px 0" }}>{n.text}</p>
+                        <Tag neutral>{n.date}</Tag>
+                    </Box>
+                ))
+            )}
+
+            {/* ---------- STATUS ---------- */}
+            <Divider margin="10px 0" />
+            <h4>Status</h4>
+            <Checkbox label="Complete event" checked={formData.complete || false}
+                onChange={({ checked }) => handleChange("complete", checked)} />
+
+            {/* ---------- ACTIONS ---------- */}
+            <Box marginTop="24px" display="flex" justify="space-between">
+                <Button secondary onClick={() => setFormData({})}>Cancel</Button>
+                <Button primary disabled={saving} onClick={handleSubmit}>
+                    {saving ? "Saving to School Inspection..." : "Save and exit"}
+                </Button>
             </Box>
         </Box>
     )

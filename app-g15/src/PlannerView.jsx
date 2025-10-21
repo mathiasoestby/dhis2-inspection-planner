@@ -2,160 +2,200 @@ import React, { useState } from "react"
 import { useDataQuery } from "@dhis2/app-runtime"
 import {
     Box,
+    Button,
+    Card,
     Chip,
-    InputField,
+    CircularLoader,
     DataTable,
     DataTableHead,
     DataTableRow,
     DataTableColumnHeader,
     DataTableBody,
     DataTableCell,
-    Tag,
-    Button,
-    Pagination,
-    CircularLoader,
+    InputField,
     NoticeBox,
+    Tag,
+    Divider,
+    Pagination,
 } from "@dhis2/ui"
 
-/**
- * Hovedspørring:
- * Henter alle organisasjonsenheter (skoler) fra DHIS2 med tilhørende felter.
- * Bruker feltene fra API-dokumentasjonen:
- * https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-master/metadata.html#webapi_metadata_object_filter
- */
 const query = {
-    schools: {
+    clusters: {
         resource: "organisationUnits",
-        params: ({ page }) => ({
-            paging: true,
-            pageSize: 20,
-            page: page || 1,
-            fields: "id,displayName,level,parent[name],children[id,name],geometry,dataSets[id,name],programs[id,name]",
-        }),
+        params: {
+            filter: "level:eq:3",
+            fields:
+                "id,displayName,children[id,displayName,parent[id,displayName]]",
+            paging: false,
+        },
     },
 }
 
-export default function PlannerView({ onStartInspection }) {
-    const [page, setPage] = useState(1)
+export default function PlannerView({ inspections = [], onStartInspection }) {
+    const { loading, error, data } = useDataQuery(query)
     const [search, setSearch] = useState("")
     const [filter, setFilter] = useState("all")
-
-    // useDataQuery henter data via DHIS2 runtimeConfig (fra App.jsx)
-    const { loading, error, data, refetch } = useDataQuery(query, { variables: { page } })
+    const [page, setPage] = useState(1)
+    const pageSize = 20
 
     if (loading)
         return (
-            <Box align="center" justify="center" minHeight="60vh">
-                <CircularLoader />
+            <Box align="center" justify="center" height="80vh">
+                <CircularLoader large />
             </Box>
         )
 
     if (error)
         return (
-            <NoticeBox title="Error loading schools">{error.message}</NoticeBox>
+            <NoticeBox title="Error loading school data">
+                Could not load school data: {error.message}
+            </NoticeBox>
         )
 
-    // data.schools.organisationUnits → liste av enheter (skoler)
-    const schools = data?.schools?.organisationUnits ?? []
-    const pager = data?.schools?.pager ?? { page: 1, pageCount: 1 }
+    // Flatten cluster → school
+    const clusters = data?.clusters?.organisationUnits || []
+    const allSchools = clusters.flatMap((cluster) =>
+        (cluster.children || []).map((school) => ({
+            id: school.id,
+            name: school.displayName,
+            parent: cluster.displayName,
+        }))
+    )
 
-    // Simuler statusverdier lokalt
-    const withStatus = schools.map((s, i) => ({
+    // 🔹 erstattet "New"-status-logikken med pl.jsx-stilen (demo-data)
+    const enriched = allSchools.map((s, i) => ({
         ...s,
-        status: i % 3 === 0 ? "Critical" : i % 3 === 1 ? "Overdue" : "OK",
         lastInspection:
             i % 3 === 0
                 ? "2023-03-10"
                 : i % 3 === 1
                 ? "2024-10-12"
                 : "2025-01-20",
+        status: i % 3 === 0 ? "Critical" : i % 3 === 1 ? "Overdue" : "OK",
     }))
 
-    // Lokal filtrering (kun på siden som vises)
-    const filtered = withStatus.filter((s) => {
-        const matchesSearch = s.displayName.toLowerCase().includes(search.toLowerCase())
-        const matchesFilter = filter === "all" ? true : s.status.toLowerCase() === filter
-        return matchesSearch && matchesFilter
+    // Filtrering
+    const filtered = enriched.filter((s) => {
+        const matchSearch = s.name.toLowerCase().includes(search.toLowerCase())
+        const matchFilter =
+            filter === "all" ? true : s.status.toLowerCase() === filter
+        return matchSearch && matchFilter
     })
 
+    // Paging
+    const totalPages = Math.ceil(filtered.length / pageSize)
+    const paginated = filtered.slice((page - 1) * pageSize, page * pageSize)
+
     return (
-        <Box padding="24px">
-            {/* --- Filter og søk --- */}
-            <Box display="flex" justify="space-between" marginBottom="16px" gap="16px">
-                <Box display="flex" gap="8px">
-                    {["all", "critical", "overdue", "ok"].map((f) => (
-                        <Chip key={f} dense selected={filter === f} onClick={() => setFilter(f)}>
-                            {f.charAt(0).toUpperCase() + f.slice(1)}
-                        </Chip>
-                    ))}
+        <Box
+            padding="24px"
+            background="var(--colors-grey100)"
+            height="calc(100vh - 80px)"
+            overflowY="auto"
+        >
+            <Card padding="24px" elevation="medium">
+                <Box
+                    display="flex"
+                    justify="space-between"
+                    alignItems="center"
+                    marginBottom="24px"
+                >
+                    <Box display="flex" gap="8px">
+                        {["all", "critical", "overdue", "ok"].map((f) => (
+                            <Chip
+                                key={f}
+                                dense
+                                selected={filter === f}
+                                onClick={() => {
+                                    setFilter(f)
+                                    setPage(1)
+                                }}
+                            >
+                                {f.charAt(0).toUpperCase() + f.slice(1)}
+                            </Chip>
+                        ))}
+                    </Box>
+
+                    <InputField
+                        label="Search"
+                        placeholder="Search school..."
+                        value={search}
+                        onChange={({ value }) => {
+                            setSearch(value)
+                            setPage(1)
+                        }}
+                        dense
+                        width="260px"
+                    />
                 </Box>
-                <InputField
-                    dense
-                    label="Search schools"
-                    value={search}
-                    onChange={({ value }) => setSearch(value)}
-                    placeholder="Type school name..."
-                    width="280px"
-                />
-            </Box>
 
-            {/* --- Tabellvisning av skoler --- */}
-            <DataTable>
-                <DataTableHead>
-                    <DataTableRow>
-                        <DataTableColumnHeader>Name</DataTableColumnHeader>
-                        <DataTableColumnHeader>Parent District</DataTableColumnHeader>
-                        <DataTableColumnHeader>Programs</DataTableColumnHeader>
-                        <DataTableColumnHeader>Datasets</DataTableColumnHeader>
-                        <DataTableColumnHeader>Last Inspection</DataTableColumnHeader>
-                        <DataTableColumnHeader>Status</DataTableColumnHeader>
-                        <DataTableColumnHeader>Action</DataTableColumnHeader>
-                    </DataTableRow>
-                </DataTableHead>
+                <Divider margin="16px 0" />
 
-                <DataTableBody>
-                    {filtered.map((school) => (
-                        <DataTableRow key={school.id}>
-                            <DataTableCell>{school.displayName}</DataTableCell>
-                            <DataTableCell>{school.parent?.name || "-"}</DataTableCell>
-                            <DataTableCell>
-                                {school.programs?.map((p) => p.name).join(", ") || "—"}
-                            </DataTableCell>
-                            <DataTableCell>
-                                {school.dataSets?.map((d) => d.name).join(", ") || "—"}
-                            </DataTableCell>
-                            <DataTableCell>{school.lastInspection}</DataTableCell>
-                            <DataTableCell>
-                                {school.status === "Critical" && <Tag negative>Critical</Tag>}
-                                {school.status === "Overdue" && <Tag warning>Overdue</Tag>}
-                                {school.status === "OK" && <Tag positive>OK</Tag>}
-                            </DataTableCell>
-                            <DataTableCell>
-                                <Button
-                                    small
-                                    primary
-                                    onClick={() => onStartInspection(school)}
-                                >
-                                    Start Inspection
-                                </Button>
-                            </DataTableCell>
+                <DataTable>
+                    <DataTableHead>
+                        <DataTableRow>
+                            <DataTableColumnHeader>Name</DataTableColumnHeader>
+                            <DataTableColumnHeader>
+                                Parent District
+                            </DataTableColumnHeader>
+                            <DataTableColumnHeader>
+                                Last Inspection
+                            </DataTableColumnHeader>
+                            <DataTableColumnHeader>Status</DataTableColumnHeader>
+                            <DataTableColumnHeader>Action</DataTableColumnHeader>
                         </DataTableRow>
-                    ))}
-                </DataTableBody>
-            </DataTable>
+                    </DataTableHead>
 
-            {/* --- Paginering --- */}
-            <Box marginTop="16px" justify="center">
-                <Pagination
-                    page={pager.page}
-                    pageCount={pager.pageCount}
-                    onPageChange={({ page }) => {
-                        setPage(page)
-                        refetch({ page })
-                    }}
-                    hidePageSizeSelect
-                />
-            </Box>
+                    <DataTableBody>
+                        {paginated.map((school, index) => (
+                            <DataTableRow
+                                key={school.id}
+                                style={{
+                                    backgroundColor:
+                                        index % 2 === 0 ? "#fff" : "#f7f9fa",
+                                }}
+                            >
+                                <DataTableCell>{school.name}</DataTableCell>
+                                <DataTableCell>{school.parent}</DataTableCell>
+                                <DataTableCell>
+                                    {school.lastInspection}
+                                </DataTableCell>
+                                <DataTableCell>
+                                    {school.status === "Critical" && (
+                                        <Tag negative>Critical</Tag>
+                                    )}
+                                    {school.status === "Overdue" && (
+                                        <Tag neutral>Overdue</Tag>
+                                    )}
+                                    {school.status === "OK" && (
+                                        <Tag positive>OK</Tag>
+                                    )}
+                                </DataTableCell>
+                                <DataTableCell>
+                                    <Button
+                                        small
+                                        primary
+                                        onClick={() => onStartInspection(school)}
+                                    >
+                                        Start inspection
+                                    </Button>
+                                </DataTableCell>
+                            </DataTableRow>
+                        ))}
+                    </DataTableBody>
+                </DataTable>
+
+                <Box marginTop="16px" display="flex" justify="center">
+                    <Pagination
+                        page={page}
+                        pageCount={totalPages}
+                        pageSize={pageSize}
+                        total={filtered.length}
+                        onPageChange={(next) => setPage(next)}
+                        onPageSizeChange={() => {}}
+                    />
+                </Box>
+            </Card>
         </Box>
     )
 }
