@@ -154,30 +154,6 @@ function InspectionModal({ report, onClose }) {
                         }}
                     >
                         <Box>
-                            <h5>Entered values</h5>
-                            {data ? (
-                                <>
-                                    <ValueRow label="Learners" value={data.learners} />
-                                    <ValueRow label="Teachers" value={data.teachers} />
-                                    <ValueRow label="Textbooks" value={data.textbooks} />
-                                    <ValueRow label="Seats" value={data.seats} />
-                                    <ValueRow label="Classrooms" value={data.classrooms} />
-                                    <ValueRow label="Toilets" value={data.toilets} />
-                                    <ValueRow
-                                        label="Female learners"
-                                        value={data.femaleLearners}
-                                    />
-                                    <ValueRow
-                                        label="Male learners"
-                                        value={data.maleLearners}
-                                    />
-                                </>
-                            ) : (
-                                <p>No data recorded</p>
-                            )}
-                        </Box>
-
-                        <Box>
                             <h5>Calculated ratios</h5>
                             <RatioRow
                                 label="Seats per learner"
