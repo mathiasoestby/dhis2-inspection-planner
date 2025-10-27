@@ -2,6 +2,9 @@ import { useDataQuery } from '@dhis2/app-runtime'
 import i18n from '@dhis2/d2-i18n'
 import React from 'react'
 import classes from './App.module.css'
+import { useState } from 'react'
+import { Navigation } from "./Navigation.jsx"
+
 // './locales' will be populated after running start or build scripts
 import './locales'
 
@@ -12,22 +15,26 @@ const query = {
 }
 
 const MyApp = () => {
-    const { error, loading, data } = useDataQuery(query)
+    const [activePage, setActivePage] = useState("None");
 
-    if (error) {
-        return <span>{i18n.t('ERROR')}</span>
-    }
+  	function activePageHandler(page) {
+    	setActivePage(page);
+  	}
 
-    if (loading) {
-        return <span>{i18n.t('Loading...')}</span>
-    }
+  	return (
+    	<div className={classes.container}>
+      		<div className={classes.left}>
+       			<Navigation
+          			activePage={activePage}
+          			activePageHandler={activePageHandler}
+		    	/>
+			</div>
 
-    return (
-        <div className={classes.container}>
-            <h1>{i18n.t('Hello {{name}}', { name: data.me.name })}</h1>
-            <h3>{i18n.t('Welcome to DHIS2!')}</h3>
-        </div>
-    )
+			<div className={classes.right}>
+				{activePage === "None"}
+			</div>
+    	</div>
+	);    
 }
 
 export default MyApp
