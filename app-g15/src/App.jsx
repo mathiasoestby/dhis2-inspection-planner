@@ -3,7 +3,8 @@ import i18n from '@dhis2/d2-i18n'
 import React from 'react'
 import classes from './App.module.css'
 import { useState } from 'react'
-import { Navigation } from "./Navigation.jsx"
+import { Navigation } from './Navigation.jsx'
+import { Dashboard } from './pages/dashboard/Dashboard.jsx'
 
 // './locales' will be populated after running start or build scripts
 import './locales'
@@ -15,7 +16,7 @@ const query = {
 }
 
 const MyApp = () => {
-    const [activePage, setActivePage] = useState("None");
+    const [activePage, setActivePage] = useState("Home");
 
   	function activePageHandler(page) {
     	setActivePage(page);
@@ -31,7 +32,8 @@ const MyApp = () => {
 			</div>
 
 			<div className={classes.right}>
-				{activePage === "None"}
+                {activePage === "Home"}
+				{activePage === "Dashboard" && <Dashboard />}
 			</div>
     	</div>
 	);    

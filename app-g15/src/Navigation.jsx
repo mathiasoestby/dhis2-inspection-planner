@@ -5,21 +5,33 @@ export function Navigation(props) {
 	return (
     	<Menu>
       		<MenuItem
-				label="Browse"
-				active={props.activePage == "Browse"}
-				onClick={() => props.activePageHandler("Browse")}
+				label="Home"
+				active={props.activePage == "Home"}
+				onClick={() => props.activePageHandler("Home")}
 	      	/>
 
 			<MenuItem
-				label="Insert"
-				active={props.activePage == "Insert"}
-				onClick={() => props.activePageHandler("Insert")}
+				label="Stats"
+				active={props.activePage == "Stats"}
+				onClick={() => props.activePageHandler("Stats")}
 			/>
 
 			<MenuItem
-				label="Datasets"
-				active={props.activePage == "DataSets"}
-				onClick={() => props.activePageHandler("DataSets")}
+				label="Inspection Form"
+				active={props.activePage == "Inspection Form"}
+				onClick={() => props.activePageHandler("Inspection Form")}
+			/>
+
+			<MenuItem
+				label="School Planner"
+				active={props.activePage == "School Planner"}
+				onClick={() => props.activePageHandler("School Planner")}
+			/>
+
+			<MenuItem
+				label="Dashboard"
+				active={props.activePage == "Dashboard"}
+				onClick={() => props.activePageHandler("Dashboard")}
 			/>
     	</Menu>
   	);
