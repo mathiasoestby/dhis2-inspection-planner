@@ -5,15 +5,9 @@ import classes from './App.module.css'
 import { useState } from 'react'
 import { Navigation } from './Navigation.jsx'
 import { Dashboard } from './pages/dashboard/Dashboard.jsx'
-
 // './locales' will be populated after running start or build scripts
 import './locales'
 
-const query = {
-    me: {
-        resource: 'me',
-    },
-}
 
 const MyApp = () => {
     const [activePage, setActivePage] = useState("Home");
@@ -36,7 +30,7 @@ const MyApp = () => {
 				{activePage === "Dashboard" && <Dashboard />}
 			</div>
     	</div>
-	);    
+	);
 }
 
 export default MyApp
