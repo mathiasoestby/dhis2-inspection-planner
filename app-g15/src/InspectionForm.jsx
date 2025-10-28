@@ -6,11 +6,10 @@ import {
     Divider,
     SingleSelect,
     SingleSelectOption,
-    FieldSet,
     FieldGroup,
     Radio,
-    HelpText,
     Checkbox,
+    Help,
     TextAreaField,
     Tag,
 } from "@dhis2/ui"
@@ -51,7 +50,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
             borderRadius="6px"
             padding="24px"
         >
-            {/* --- HEADER --- */}
+            {/* --- HEADER / INTRO --- */}
             <h2 style={{ marginBottom: "8px" }}>School inspection in Edutopia</h2>
             <Divider margin="1px 0" />
 
@@ -76,6 +75,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                 onChange={({ value }) => handleChange("learners", value)}
                 dense
             />
+            <Divider margin="10px 0" />
             <InputField
                 label="Number of teachers"
                 type="number"
@@ -83,6 +83,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                 onChange={({ value }) => handleChange("teachers", value)}
                 dense
             />
+            <Divider margin="10px 0" />
             <InputField
                 label="Number of textbooks"
                 type="number"
@@ -90,6 +91,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                 onChange={({ value }) => handleChange("textbooks", value)}
                 dense
             />
+            <Divider margin="10px 0" />
             <InputField
                 label="Number of seats/desks"
                 type="number"
@@ -97,6 +99,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                 onChange={({ value }) => handleChange("seats", value)}
                 dense
             />
+            <Divider margin="10px 0" />
             <InputField
                 label="Total number of classrooms"
                 type="number"
@@ -107,27 +110,22 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
             {/* ---------- INFRASTRUCTURE ---------- */}
             <Divider margin="1px 0" />
             <h4>Infrastructure and Facilities</h4>
-
-            <FieldSet legend="Does the school have a computer lab available for learners?">
-                <FieldGroup>
-                    <Radio
-                        label="Yes"
-                        name="computerLab"
-                        value="yes"
-                        checked={formData.computerLab === "yes"}
-                        onChange={({ value }) => handleChange("computerLab", value)}
-                    />
-                    <Radio
-                        label="No"
-                        name="computerLab"
-                        value="no"
-                        checked={formData.computerLab === "no"}
-                        onChange={({ value }) => handleChange("computerLab", value)}
-                    />
-                </FieldGroup>
-                <HelpText>The lab should be accessible and functional for learners.</HelpText>
-            </FieldSet>
-
+            <FieldGroup>
+                <Help>Does the school have a computer lab available for learners?</Help>
+                <Radio
+                    label="Yes"
+                    name="computerLab"
+                    checked={formData.computerLab === "yes"}
+                    onChange={() => handleChange("computerLab", "yes")}
+                />
+                <Radio
+                    label="No"
+                    name="computerLab"
+                    checked={formData.computerLab === "no"}
+                    onChange={() => handleChange("computerLab", "no")}
+                />
+            </FieldGroup>
+            <Help>The computer lab is in good condition</Help>
             <SingleSelect
                 label="The computer lab is in good condition"
                 selected={formData.computerLabCondition || ""}
@@ -140,25 +138,24 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                 <SingleSelectOption label="Strongly agree" value="5" />
             </SingleSelect>
 
-            <FieldSet legend="Does the school have a stable electricity supply?">
-                <FieldGroup>
-                    <Radio
-                        label="Yes"
-                        name="electricity"
-                        value="yes"
-                        checked={formData.electricity === "yes"}
-                        onChange={({ value }) => handleChange("electricity", value)}
-                    />
-                    <Radio
-                        label="No"
-                        name="electricity"
-                        value="no"
-                        checked={formData.electricity === "no"}
-                        onChange={({ value }) => handleChange("electricity", value)}
-                    />
-                </FieldGroup>
-            </FieldSet>
-
+            {/* Electricity */}
+            <FieldGroup>
+                <Divider margin="1px 0" />
+                <Help>Does the school have a stable electricity supply?</Help>
+                <Radio
+                    label="Yes"
+                    name="electricity"
+                    checked={formData.electricity === "yes"}
+                    onChange={() => handleChange("electricity", "yes")}
+                />
+                <Radio
+                    label="No"
+                    name="electricity"
+                    checked={formData.electricity === "no"}
+                    onChange={() => handleChange("electricity", "no")}
+                />
+            </FieldGroup>
+            <Help>The electricity supply is in good condition</Help>
             <SingleSelect
                 label="The electricity supply is in good condition"
                 selected={formData.electricityCondition || ""}
@@ -171,25 +168,24 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                 <SingleSelectOption label="Strongly agree" value="5" />
             </SingleSelect>
 
-            <FieldSet legend="Does the school have a library for learners?">
-                <FieldGroup>
-                    <Radio
-                        label="Yes"
-                        name="library"
-                        value="yes"
-                        checked={formData.library === "yes"}
-                        onChange={({ value }) => handleChange("library", value)}
-                    />
-                    <Radio
-                        label="No"
-                        name="library"
-                        value="no"
-                        checked={formData.library === "no"}
-                        onChange={({ value }) => handleChange("library", value)}
-                    />
-                </FieldGroup>
-            </FieldSet>
-
+            {/* Library */}
+            <FieldGroup>
+                <Divider margin="1px 0" />
+                <Help>Does the school have a library for learners?</Help>
+                <Radio
+                    label="Yes"
+                    name="library"
+                    checked={formData.library === "yes"}
+                    onChange={() => handleChange("library", "yes")}
+                />
+                <Radio
+                    label="No"
+                    name="library"
+                    checked={formData.library === "no"}
+                    onChange={() => handleChange("library", "no")}
+                />
+            </FieldGroup>
+            <Help>The school library is in good condition</Help>
             <SingleSelect
                 label="The school library is in good condition"
                 selected={formData.libraryCondition || ""}
@@ -213,6 +209,8 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                 onChange={({ value }) => handleChange("toilets", value)}
                 dense
             />
+
+            <Divider margin="10px 0" />
             <InputField
                 label="Number of toilets that are clean and secure"
                 type="number"
@@ -221,26 +219,25 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                 dense
             />
 
-            <FieldSet legend="Does the school have handwashing facilities?">
-                <FieldGroup>
-                    <Radio
-                        label="Yes"
-                        name="handwash"
-                        value="yes"
-                        checked={formData.handwash === "yes"}
-                        onChange={({ value }) => handleChange("handwash", value)}
-                    />
-                    <Radio
-                        label="No"
-                        name="handwash"
-                        value="no"
-                        checked={formData.handwash === "no"}
-                        onChange={({ value }) => handleChange("handwash", value)}
-                    />
-                </FieldGroup>
-                <HelpText>These should be located near toilets or classrooms.</HelpText>
-            </FieldSet>
+            <Divider margin="10px 0" />
 
+            <FieldGroup>
+                <Help>Does the school have handwashing facilities?</Help>
+                <Radio
+                    label="Yes"
+                    name="handwash"
+                    checked={formData.handwash === "yes"}
+                    onChange={() => handleChange("handwash", "yes")}
+                />
+                <Radio
+                    label="No"
+                    name="handwash"
+                    checked={formData.handwash === "no"}
+                    onChange={() => handleChange("handwash", "no")}
+                />
+            </FieldGroup>
+
+            <Help>The handwashing facilities are in good condition</Help>
             <SingleSelect
                 label="The handwashing facilities are in good condition"
                 selected={formData.handwashCondition || ""}
@@ -256,27 +253,22 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
             {/* ---------- SAFETY ---------- */}
             <Divider margin="1px 0" />
             <h4>Safety and Environment</h4>
-
-            <FieldSet legend="Does the school have a yard or playground area?">
-                <FieldGroup>
-                    <Radio
-                        label="Yes"
-                        name="yard"
-                        value="yes"
-                        checked={formData.yard === "yes"}
-                        onChange={({ value }) => handleChange("yard", value)}
-                    />
-                    <Radio
-                        label="No"
-                        name="yard"
-                        value="no"
-                        checked={formData.yard === "no"}
-                        onChange={({ value }) => handleChange("yard", value)}
-                    />
-                </FieldGroup>
-                <HelpText>The yard should provide safe space for learners.</HelpText>
-            </FieldSet>
-
+            <FieldGroup>
+                <Help>Does the school have a yard or playground area?</Help>
+                <Radio
+                    label="Yes"
+                    name="yard"
+                    checked={formData.yard === "yes"}
+                    onChange={() => handleChange("yard", "yes")}
+                />
+                <Radio
+                    label="No"
+                    name="yard"
+                    checked={formData.yard === "no"}
+                    onChange={() => handleChange("yard", "no")}
+                />
+            </FieldGroup>
+            <Help>The yard/playground is kept clean, tidy and safe</Help>
             <SingleSelect
                 label="The yard/playground is kept clean, tidy and safe"
                 selected={formData.yardCondition || ""}
@@ -292,7 +284,6 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
             {/* ---------- NOTES ---------- */}
             <Divider margin="10px 0" />
             <h4>Notes</h4>
-
             {addingNote ? (
                 <Box>
                     <TextAreaField
@@ -321,7 +312,6 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                     Write note
                 </Button>
             )}
-
             <Divider margin="10px 0" />
             {notes.length === 0 ? (
                 <p style={{ color: "#666" }}>No notes added yet.</p>
