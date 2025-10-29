@@ -13,7 +13,7 @@ const runtimeConfig = {
 }
 
 function AppContent() {
-    const [active, setActive] = useState("planner")
+    const [active, setActive] = useState("dashboard")
     const [selectedSchool, setSelectedSchool] = useState(null)
     const [inspections, setInspections] = useState([])
     const [summary, setSummary] = useState(null)
@@ -130,7 +130,7 @@ function AppContent() {
             {active === "summary" && summary && (
                 <ReportSummary summary={summary} onDone={handleSummaryDone} />
             )}
-            {active === "dashboard" && <DashboardView inspections={inspections} />}
+            {active === "dashboard" && <DashboardView />}
         </Box>
     )
 }
