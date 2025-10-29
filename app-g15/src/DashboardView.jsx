@@ -1,4 +1,15 @@
 import { useDataQuery } from '@dhis2/app-runtime'
+import {
+    DataTable,
+    DataTableHead,
+    DataTableRow,
+    DataTableColumnHeader,
+    DataTableBody,
+    DataTableCell,
+    Tag,
+    Button
+} from '@dhis2/ui'
+import { useState } from 'react'
 
 // All school inspections:
 // https://research.im.dhis2.org/in5320g15/api/tracker/events.json?program=UxK2o06ScIe
@@ -35,7 +46,7 @@ const mergeData = (data) => {
             orgId: matchedValue.id,
             occurredAt: event.occurredAt,
             inspectionElements: event.dataValues.map(value => ({
-                dataElementId: value.dataElementId,
+                dataElementId: value.dataElement,
                 dataValue: value.value,
             })),
             notes: event.notes,
@@ -46,24 +57,54 @@ const mergeData = (data) => {
 
 export default function DashboardView() {
     const { loading, error, data} = useDataQuery(query);
+    const [expandedRow, setExpendedRow] = useState(null);
     
     if (loading) return <p>Loading ...</p>
     if (error) return <p>Error: {error.message}</p>
 
-    if (data) {
-        let mergedData = mergeData(data);
-        console.log("DATA: ", mergedData);
-    }
+    let mergedData = mergeData(data);
+    console.log("DATA: ", mergedData);
 
     return (
         <>
             <h1>Dashboard</h1>
 
-            <ul>
-                {data.events.events.map((event, eventKey) => (
-                    <p>{event.orgUnit}</p>
-                ))}
-            </ul>
+            <DataTable>
+                <DataTableHead>
+                    <DataTableRow>
+                        <DataTableColumnHeader>School</DataTableColumnHeader>
+                        <DataTableColumnHeader>Date</DataTableColumnHeader>
+                        <DataTableColumnHeader>Status</DataTableColumnHeader>
+                        <DataTableColumnHeader>Action</DataTableColumnHeader>
+                    </DataTableRow>
+                </DataTableHead>
+
+                <DataTableBody>
+                    {mergedData.map((data, key) => (
+                        <DataTableRow
+                            key={key}
+                            // expanded={expandedRow === key}
+                            // onExpandToggle={() => setExpendedRow(expandedRow === key ? null : key)}
+                            // expandableContent={() => (
+                            //     <ul>
+                            //         {data.inspectionElements.map((inspection, i_key) => (
+                            //             <p key={i_key}>{inspection.dataElementId} - {inspection.dataValue}</p>
+                            //         ))}
+                            //     </ul>
+                            //  )}>
+                            >
+                            <DataTableCell >{data.name}</DataTableCell>
+                            <DataTableCell>{data.occurredAt.split('T')[0]}</DataTableCell>
+                            <DataTableCell>
+                                <Tag neutral>Status</Tag>
+                            </DataTableCell>
+                            <DataTableCell>
+                                <Button small onClick={() => setSelectedInspection(data.inspectionElements)}>View Inspection</Button>
+                            </DataTableCell>
+                        </DataTableRow>
+                    ))}
+                </DataTableBody>
+            </DataTable>
         </>
     )
 }
