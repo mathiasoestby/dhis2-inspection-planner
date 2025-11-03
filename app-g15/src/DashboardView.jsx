@@ -34,6 +34,13 @@ const query = {
         params: {
             paging: false,
         }
+    },
+    dataElements: {
+        resource: 'dataElements',
+        params: {
+            paging: false,
+            fields: 'formName',
+        }
     }
 }
 
@@ -48,7 +55,9 @@ const mergeData = (data) => {
             orgId: matchedValue.id,
             occurredAt: event.occurredAt,
             inspectionElements: event.dataValues.map(value => ({
-                dataElementId: value.dataElement,
+                dataName: data.dataElements.dataElements.find(dataElement => 
+                    dataElement.id === value.id
+                ).formName,
                 dataValue: value.value,
             })),
             notes: event.notes,
@@ -97,10 +106,7 @@ export default function DashboardView() {
                             onExpandToggle={() => setExpendedRow(expandedRow === key ? null : key)}
                             expandableContent={
                                 data.inspectionElements.map(inspection => (
-                                    <>
-                                        <p>{inspection.dataElementId}</p>
-                                        <p>{inspection.dataValue}</p>
-                                    </>
+                                        <p>{inspection.dataName}: {inspection.dataValue}</p>
                                 ))
                             }
                             >
