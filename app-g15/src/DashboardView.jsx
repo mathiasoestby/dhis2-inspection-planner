@@ -22,34 +22,40 @@ import { useEffect, useState } from 'react'
 // Data field values:
 // https://research.im.dhis2.org/in5320g15/api/dataElements/DATAELEMENTID
 
-const query = {
+const inspectionQuery = {
     events: {
         resource: 'tracker/events',
         params: {
             program: 'UxK2o06ScIe', // program id for school inspections
         }
-    },
+    }
+}
+
+const orgQuery = {
     organisationUnits: {
         resource: 'organisationUnits',
         params: {
-            page: '1',
-            pageSize: '500',
+            // page: '1',
+            paging: false,
             fields: 'id,displayName'
         }
-    },
+    }
+}
+
+const deQuery = {
     dataElements: {
         resource: 'dataElements',
         params: {
-            page: '1',
-            pageSize: '500',
+            // page: '1',
+            paging: false,
             fields: 'formName',
         }
     }
 }
 
-const mergeData = (data) => {
-    return data.events.events.map(event => {
-        let matchedValue = data.organisationUnits.organisationUnits.find(organisation => 
+const mergeData = (inspection, org, data) => {
+    return inspection.events.events.map(event => {
+        let matchedValue = org.organisationUnits.organisationUnits.find(organisation => 
             organisation.id === event.orgUnit
         );
 
@@ -78,13 +84,23 @@ const Loading = () => {
 
 
 export default function DashboardView() {
-    const { loading, error, data } = useDataQuery(query);
+    const { loading: inspectionLoading, error: inspectionError, data: inspectionData } = useDataQuery(inspectionQuery);
+    const { loading: orgLoading, error: orgError, data: orgData } = useDataQuery(orgQuery);
+    const { loading: deLoading, error: deError, data: deData } = useDataQuery(deQuery);
     const [expandedRow, setExpendedRow] = useState(null);
     
-    if (loading) return Loading(); 
-    if (error) return <p>Error: {error.message}</p>;
+    if (inspectionLoading) return Loading(); 
+    if (inspectionError) return <p>Error: {inspectionError.message}</p>;
 
-    let mergedData = mergeData(data);
+    if (orgLoading) return Loading(); 
+    if (orgError) return <p>Error: {orgError.message}</p>;
+
+    if (deLoading) return Loading(); 
+    if (deError) return <p>Error: {deError.message}</p>;
+
+    console.log("INSPECTION: ", inspectionData)
+
+    let mergedData = mergeData(inspectionData, orgData, deData);
     console.log("DATA: ", mergedData);
 
     return (
