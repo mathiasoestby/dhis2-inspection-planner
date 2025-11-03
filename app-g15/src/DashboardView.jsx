@@ -11,7 +11,7 @@ import {
     CenteredContent,
     CircularLoader
 } from '@dhis2/ui'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 // All school inspections:
 // https://research.im.dhis2.org/in5320g15/api/tracker/events.json?program=UxK2o06ScIe
@@ -32,13 +32,16 @@ const query = {
     organisationUnits: {
         resource: 'organisationUnits',
         params: {
-            paging: false,
+            page: '1',
+            pageSize: '500',
+            fields: 'id,displayName'
         }
     },
     dataElements: {
         resource: 'dataElements',
         params: {
-            paging: false,
+            page: '1',
+            pageSize: '500',
             fields: 'formName',
         }
     }
@@ -105,8 +108,8 @@ export default function DashboardView() {
                             expanded={expandedRow === key}
                             onExpandToggle={() => setExpendedRow(expandedRow === key ? null : key)}
                             expandableContent={
-                                data.inspectionElements.map(inspection => (
-                                        <p>{inspection.dataName}: {inspection.dataValue}</p>
+                                data.inspectionElements.map((inspection, key) => (
+                                        <p key={key}>{inspection.dataName}: {inspection.dataValue}</p>
                                 ))
                             }
                             >
