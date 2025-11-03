@@ -51,7 +51,7 @@ const mergeData = (data) => {
             })),
             notes: event.notes,
         }
-    })
+    });
 }
 
 
@@ -76,7 +76,6 @@ export default function DashboardView() {
                         <DataTableColumnHeader>School</DataTableColumnHeader>
                         <DataTableColumnHeader>Date</DataTableColumnHeader>
                         <DataTableColumnHeader>Status</DataTableColumnHeader>
-                        <DataTableColumnHeader>Action</DataTableColumnHeader>
                     </DataTableRow>
                 </DataTableHead>
 
@@ -99,9 +98,6 @@ export default function DashboardView() {
                             <DataTableCell>{data.occurredAt.split('T')[0]}</DataTableCell>
                             <DataTableCell>
                                 <Tag neutral>Status</Tag>
-                            </DataTableCell>
-                            <DataTableCell>
-                                <Button small onClick={() => setSelectedInspection(data.inspectionElements)}>View Inspection</Button>
                             </DataTableCell>
                         </DataTableRow>
                     ))}
