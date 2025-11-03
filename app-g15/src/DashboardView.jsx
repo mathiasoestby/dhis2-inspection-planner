@@ -86,7 +86,14 @@ export default function DashboardView() {
                             key={key}
                             expanded={expandedRow === key}
                             onExpandToggle={() => setExpendedRow(expandedRow === key ? null : key)}
-                            expandableContent={<div><p>HEI</p></div>}
+                            expandableContent={
+                                data.inspectionElements.map(inspection => (
+                                    <>
+                                        <p>{inspection.dataElementId}</p>
+                                        <p>{inspection.dataValue}</p>
+                                    </>
+                                ))
+                            }
                             >
                             <DataTableCell >{data.name}</DataTableCell>
                             <DataTableCell>{data.occurredAt.split('T')[0]}</DataTableCell>
