@@ -56,7 +56,7 @@ const mergeData = (data) => {
 
 
 export default function DashboardView() {
-    const { loading, error, data} = useDataQuery(query);
+    const { loading, error, data } = useDataQuery(query);
     const [expandedRow, setExpendedRow] = useState(null);
     
     if (loading) return <p>Loading ...</p>
@@ -72,6 +72,7 @@ export default function DashboardView() {
             <DataTable>
                 <DataTableHead>
                     <DataTableRow>
+                        <DataTableColumnHeader></DataTableColumnHeader>
                         <DataTableColumnHeader>School</DataTableColumnHeader>
                         <DataTableColumnHeader>Date</DataTableColumnHeader>
                         <DataTableColumnHeader>Status</DataTableColumnHeader>
@@ -81,17 +82,11 @@ export default function DashboardView() {
 
                 <DataTableBody>
                     {mergedData.map((data, key) => (
-                        <DataTableRow
+                        <DataTableRow 
                             key={key}
-                            // expanded={expandedRow === key}
-                            // onExpandToggle={() => setExpendedRow(expandedRow === key ? null : key)}
-                            // expandableContent={() => (
-                            //     <ul>
-                            //         {data.inspectionElements.map((inspection, i_key) => (
-                            //             <p key={i_key}>{inspection.dataElementId} - {inspection.dataValue}</p>
-                            //         ))}
-                            //     </ul>
-                            //  )}>
+                            expanded={expandedRow === key}
+                            onExpandToggle={() => setExpendedRow(expandedRow === key ? null : key)}
+                            expandableContent={<div><p>HEI</p></div>}
                             >
                             <DataTableCell >{data.name}</DataTableCell>
                             <DataTableCell>{data.occurredAt.split('T')[0]}</DataTableCell>
