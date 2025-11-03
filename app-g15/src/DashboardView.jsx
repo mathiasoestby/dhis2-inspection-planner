@@ -7,7 +7,9 @@ import {
     DataTableBody,
     DataTableCell,
     Tag,
-    Button
+    Box,
+    CenteredContent,
+    CircularLoader
 } from '@dhis2/ui'
 import { useState } from 'react'
 
@@ -54,13 +56,21 @@ const mergeData = (data) => {
     });
 }
 
+const Loading = () => {
+    <Box>
+        <CenteredContent>
+            <CircularLoader />
+        </CenteredContent>
+    </Box>
+}
+
 
 export default function DashboardView() {
     const { loading, error, data } = useDataQuery(query);
     const [expandedRow, setExpendedRow] = useState(null);
     
-    if (loading) return <p>Loading ...</p>
-    if (error) return <p>Error: {error.message}</p>
+    if (loading) return Loading(); 
+    if (error) return <p>Error: {error.message}</p>;
 
     let mergedData = mergeData(data);
     console.log("DATA: ", mergedData);
