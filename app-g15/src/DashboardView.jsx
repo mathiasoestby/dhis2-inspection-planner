@@ -35,7 +35,6 @@ const orgQuery = {
     organisationUnits: {
         resource: 'organisationUnits',
         params: {
-            // page: '1',
             paging: false,
             fields: 'id,displayName'
         }
@@ -46,9 +45,8 @@ const deQuery = {
     dataElements: {
         resource: 'dataElements',
         params: {
-            // page: '1',
             paging: false,
-            fields: 'formName',
+            fields: 'id,formName',
         }
     }
 }
@@ -65,7 +63,7 @@ const mergeData = (inspection, org, data) => {
             occurredAt: event.occurredAt,
             inspectionElements: event.dataValues.map(value => ({
                 dataName: data.dataElements.dataElements.find(dataElement => 
-                    dataElement.id === value.id
+                    dataElement.id === value.dataElement
                 ).formName,
                 dataValue: value.value,
             })),
@@ -98,14 +96,15 @@ export default function DashboardView() {
     if (deLoading) return Loading(); 
     if (deError) return <p>Error: {deError.message}</p>;
 
-    console.log("INSPECTION: ", inspectionData)
+    console.log("DATAELEMENTS: ", deData);
+    console.log("EVENTS: ", inspectionData);
 
     let mergedData = mergeData(inspectionData, orgData, deData);
     console.log("DATA: ", mergedData);
 
     return (
         <>
-            <h1>Dashboard</h1>
+            <h1>Dashboard</h1> 
 
             <DataTable>
                 <DataTableHead>
