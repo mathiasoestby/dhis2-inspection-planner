@@ -1,4 +1,5 @@
 import { useDataQuery } from '@dhis2/app-runtime'
+import { useEffect, useState } from 'react'
 import {
     DataTable,
     DataTableHead,
@@ -9,9 +10,10 @@ import {
     Tag,
     Box,
     CenteredContent,
-    CircularLoader
+    CircularLoader,
+    InputField,
+    Input
 } from '@dhis2/ui'
-import { useEffect, useState } from 'react'
 
 // All school inspections:
 // https://research.im.dhis2.org/in5320g15/api/tracker/events.json?program=UxK2o06ScIe
@@ -22,38 +24,32 @@ import { useEffect, useState } from 'react'
 // Data field values:
 // https://research.im.dhis2.org/in5320g15/api/dataElements/DATAELEMENTID
 
-const inspectionQuery = {
+const queries = {
     events: {
         resource: 'tracker/events',
         params: {
             program: 'UxK2o06ScIe', // program id for school inspections
         }
-    }
-}
-
-const orgQuery = {
+    },
     organisationUnits: {
         resource: 'organisationUnits',
         params: {
             paging: false,
             fields: 'id,displayName'
         }
-    }
-}
-
-const deQuery = {
+    },
     dataElements: {
         resource: 'dataElements',
         params: {
             paging: false,
             fields: 'id,formName',
         }
-    }
+    },
 }
 
-const mergeData = (inspection, org, data) => {
-    return inspection.events.events.map(event => {
-        let matchedValue = org.organisationUnits.organisationUnits.find(organisation => 
+const mergeData = (data) => {
+    return data.events.events.map(event => {
+        let matchedValue = data.organisationUnits.organisationUnits.find(organisation => 
             organisation.id === event.orgUnit
         );
 
@@ -80,27 +76,37 @@ const Loading = () => {
     </Box>
 }
 
+const getExpandableContent = (data) => {
+    return (
+        <>
+            <h2>Inspection</h2>
+
+            {data.inspectionElements.map((inspection, key) => (
+                <>
+                    <p key={key}>{inspection.dataName}</p>
+                    <InputField value={inspection.dataValue} readOnly />
+                </>
+            ))}
+
+            <h3>Notes</h3>
+
+            {data.notes.map((note, key) => (
+                <InputField key={key} value={note.value} readOnly />
+            ))}
+        </>
+    )
+}
+
 
 export default function DashboardView() {
-    const { loading: inspectionLoading, error: inspectionError, data: inspectionData } = useDataQuery(inspectionQuery);
-    const { loading: orgLoading, error: orgError, data: orgData } = useDataQuery(orgQuery);
-    const { loading: deLoading, error: deError, data: deData } = useDataQuery(deQuery);
+    const { loading, error, data } = useDataQuery(queries);
     const [expandedRow, setExpendedRow] = useState(null);
-    
-    if (inspectionLoading) return Loading(); 
-    if (inspectionError) return <p>Error: {inspectionError.message}</p>;
 
-    if (orgLoading) return Loading(); 
-    if (orgError) return <p>Error: {orgError.message}</p>;
+    if (loading) return Loading(); 
+    if (error) return <p>Error: {error.message}</p>;
 
-    if (deLoading) return Loading(); 
-    if (deError) return <p>Error: {deError.message}</p>;
-
-    console.log("DATAELEMENTS: ", deData);
-    console.log("EVENTS: ", inspectionData);
-
-    let mergedData = mergeData(inspectionData, orgData, deData);
-    console.log("DATA: ", mergedData);
+    let mergedData = mergeData(data);
+    console.log("MERGED DATA: ", mergedData);
 
     return (
         <>
@@ -122,11 +128,7 @@ export default function DashboardView() {
                             key={key}
                             expanded={expandedRow === key}
                             onExpandToggle={() => setExpendedRow(expandedRow === key ? null : key)}
-                            expandableContent={
-                                data.inspectionElements.map((inspection, key) => (
-                                        <p key={key}>{inspection.dataName}: {inspection.dataValue}</p>
-                                ))
-                            }
+                            expandableContent={getExpandableContent(data)}
                             >
                             <DataTableCell >{data.name}</DataTableCell>
                             <DataTableCell>{data.occurredAt.split('T')[0]}</DataTableCell>
