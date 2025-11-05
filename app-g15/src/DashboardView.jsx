@@ -47,24 +47,30 @@ const queries = {
     },
 }
 
+const getOrgIDs = (data) => {
+    return data.events.events.map(event => event.orgId);
+}
+
 const mergeData = (data) => {
     return data.events.events.map(event => {
-        let matchedValue = data.organisationUnits.organisationUnits.find(organisation => 
-            organisation.id === event.orgUnit
+        let matchedValue = getOrgIDs(data).find(id => 
+            event.orgId === id
         );
 
-        return {
-            name: matchedValue.displayName,
-            orgId: matchedValue.id,
-            occurredAt: event.occurredAt,
-            inspectionElements: event.dataValues.map(value => ({
-                dataName: data.dataElements.dataElements.find(dataElement => 
-                    dataElement.id === value.dataElement
-                ).formName,
-                dataValue: value.value,
-            })),
-            notes: event.notes,
-        }
+        return matchedValue;
+
+        // return {
+        //     name: matchedValue.displayName,
+        //     orgId: matchedValue.id,
+        //     occurredAt: event.occurredAt,
+        //     inspectionElements: event.dataValues.map(value => ({
+        //         dataName: data.dataElements.dataElements.find(dataElement => 
+        //             dataElement.id === value.dataElement
+        //         ).formName,
+        //         dataValue: value.value,
+        //     })),
+        //     notes: event.notes,
+        // }
     });
 }
 
@@ -112,7 +118,7 @@ export default function DashboardView() {
         <>
             <h1>Dashboard</h1> 
 
-            <DataTable>
+            {/* <DataTable>
                 <DataTableHead>
                     <DataTableRow>
                         <DataTableColumnHeader></DataTableColumnHeader>
@@ -138,7 +144,7 @@ export default function DashboardView() {
                         </DataTableRow>
                     ))}
                 </DataTableBody>
-            </DataTable>
+            </DataTable> */}
         </>
     )
 }
