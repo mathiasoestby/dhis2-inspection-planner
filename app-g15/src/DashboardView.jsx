@@ -47,31 +47,39 @@ const queries = {
     },
 }
 
-const getOrgIDs = (data) => {
-    return data.events.events.map(event => event.orgId);
-}
-
 const mergeData = (data) => {
-    return data.events.events.map(event => {
-        let matchedValue = getOrgIDs(data).find(id => 
-            event.orgId === id
+    // A set of organisation unit IDs that appears in the school inspections done:
+    const orgs = new Set(data.events.events.map(event => event.orgUnit));
+
+    // Filter out org-objects which doesnt appear to have a school inspection:
+    const orgsWithEvent = data.organisationUnits.organisationUnits.filter(org => orgs.has(org.id));
+
+    return orgsWithEvent.map(org => {
+        let matchedEvents = data.events.events.filter(event => 
+            event.orgUnit === org.id
         );
 
-        return matchedValue;
-
-        // return {
-        //     name: matchedValue.displayName,
-        //     orgId: matchedValue.id,
-        //     occurredAt: event.occurredAt,
-        //     inspectionElements: event.dataValues.map(value => ({
-        //         dataName: data.dataElements.dataElements.find(dataElement => 
-        //             dataElement.id === value.dataElement
-        //         ).formName,
-        //         dataValue: value.value,
-        //     })),
-        //     notes: event.notes,
-        // }
-    });
+        return {
+            name: org.displayName,
+            orgId: org.id,
+            inspections: matchedEvents.map(event => ({
+                occurredAt: event.occurredAt,
+                createdBy: event.createdBy,
+                updatedBy: event.updatedBy,
+                needFollowUp: event.followUp,
+                elements: event.dataValues.map(value => { 
+                    // Find the name for the dataElement:
+                    const element = data.dataElements.dataElements.find(element =>
+                        element.id === value.dataElement
+                    );
+                    return {
+                        dataName: element.formName,
+                        dataValue: value.value
+                    }
+                })
+            }) 
+        )}
+    })
 }
 
 const Loading = () => {
@@ -87,7 +95,7 @@ const getExpandableContent = (data) => {
         <>
             <h2>Inspection</h2>
 
-            {data.inspectionElements.map((inspection, key) => (
+            {data.inspections.map((inspection, key) => (
                 <>
                     <p key={key}>{inspection.dataName}</p>
                     <InputField value={inspection.dataValue} readOnly />
@@ -118,17 +126,45 @@ export default function DashboardView() {
         <>
             <h1>Dashboard</h1> 
 
-            {/* <DataTable>
+             <DataTable>
                 <DataTableHead>
                     <DataTableRow>
                         <DataTableColumnHeader></DataTableColumnHeader>
                         <DataTableColumnHeader>School</DataTableColumnHeader>
-                        <DataTableColumnHeader>Date</DataTableColumnHeader>
+                        <DataTableColumnHeader>Latest</DataTableColumnHeader>
+                        <DataTableColumnHeader>Number of inspections</DataTableColumnHeader>
                         <DataTableColumnHeader>Status</DataTableColumnHeader>
                     </DataTableRow>
                 </DataTableHead>
 
                 <DataTableBody>
+                    {mergedData.map((data, key) => (
+                        <DataTableRow
+                            key={key}
+                            expanded={expandedRow === key}
+                            onExpandToggle={() => setExpendedRow(expandedRow === key ? null : key)}
+                            expandableContent={
+                                <DataTable>
+                                    <DataTableHead>
+                                        <DataTableRow>
+                                            <DataTableColumnHeader>Done by</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Is a follow up</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Occurance</DataTableColumnHeader>
+                                        </DataTableRow>
+                                    </DataTableHead>
+
+                                    <DataTableBody>
+                                        {data.inspections.map((inspection, key) => 
+                                            <DataTableRow>{}</DataTableRow> 
+                                        )}
+                                    </DataTableBody>
+                                </DataTable>
+                            }
+                        ></DataTableRow>
+                    ))}
+                </DataTableBody>
+
+                {/* <DataTableBody>
                     {mergedData.map((data, key) => (
                         <DataTableRow 
                             key={key}
@@ -143,8 +179,8 @@ export default function DashboardView() {
                             </DataTableCell>
                         </DataTableRow>
                     ))}
-                </DataTableBody>
-            </DataTable> */}
+                </DataTableBody> */}
+            </DataTable>
         </>
     )
 }
