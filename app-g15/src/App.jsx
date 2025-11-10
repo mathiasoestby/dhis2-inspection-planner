@@ -117,7 +117,7 @@ function AppContent() {
             </TabBar>
 
             {active === "planner" && (
-                <PlannerView inspections={inspections} onStartInspection={handleStartInspection} />
+                <PlannerView onStartInspection={handleStartInspection} />
             )}
             {active === "form" && selectedSchool && (
                 <InspectionForm
