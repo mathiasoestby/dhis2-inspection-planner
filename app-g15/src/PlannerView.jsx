@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useDataQuery } from "@dhis2/app-runtime";
-import { AlertBar, AlertStack, IconError16, spacers} from "@dhis2/ui";
+import { AlertBar, AlertStack, colors, IconError16, spacers } from "@dhis2/ui";
 import {
     Box,
     Button,
@@ -25,7 +25,7 @@ const PAGE_SIZE = 20;
 // Split queries for better partial loading / independent refetching
 const clustersQuery = {
     clusters: {
-        resource: "organisationUnits/Jj1IUjjPaWf",
+        resource: "organisationUnits/Bp3y61WbHwn",
         params: {
             fields: "name,children[name,id,geometry,dataSets[name,id],parent[id, name],programs[name,id]]",
             paging: false, // TODO: Implement paging
@@ -41,6 +41,7 @@ const inspectionsQuery = {
             orgUnit: "Jj1IUjjPaWf",
             program: "UxK2o06ScIe",
             fields: "event,status,orgUnit,occurredAt",
+            order: "occurredAt:desc",
             paging: false, // TODO: Implement paging
         },
     },
@@ -116,23 +117,22 @@ export default function PlannerView({ onStartInspection }) {
     const children = clustersData?.clusters?.children || [];
 
     const enriched = children.map((child) => {
-        const evs = inspectionsByOrg[child.id] || [];
+        const lastEvent = inspectionsByOrg[child.id]?.[0];
         // pick most recent event
-        evs.sort((a, b) => new Date(b.occurredAt) - new Date(a.occurredAt));
-        const last = evs[0];
+
         return {
             id: child.id,
             name: child.name,
             parent: child.parent?.name || "N/A",
-            lastInspection: last?.occurredAt
-                ? new Date(last.occurredAt).toLocaleString("en-GB", {
+            lastInspection: lastEvent?.occurredAt
+                ? new Date(lastEvent.occurredAt).toLocaleString("en-GB", {
                       weekday: "short",
                       day: "2-digit",
                       month: "2-digit",
                       year: "2-digit",
                   })
-                : "Not inspected",
-            status: computeStatus(last),
+                : null,
+            status: computeStatus(lastEvent),
         };
     });
 
@@ -231,11 +231,25 @@ export default function PlannerView({ onStartInspection }) {
                                         <CircularLoader small />
                                     )}
                                     {errorInspections && (
-                                        <Tag negative bold icon={<IconError16 />}></Tag>
+                                        <Tag
+                                            negative
+                                            bold
+                                            icon={<IconError16 />}
+                                        ></Tag>
                                     )}
                                     {inspectionsData &&
-                                        !fetchingInspections &&
-                                        school.lastInspection}
+                                        !fetchingInspections && (
+                                            <span
+                                                style={{
+                                                    color: school.lastInspection
+                                                        ? colors.grey900
+                                                        : colors.red700,
+                                                }}
+                                            >
+                                                {school.lastInspection ||
+                                                    "Not inspected"}
+                                            </span>
+                                        )}
                                 </DataTableCell>
                                 <DataTableCell>
                                     {school.status === "Critical" && (
