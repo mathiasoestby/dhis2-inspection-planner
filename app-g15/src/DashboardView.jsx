@@ -29,38 +29,26 @@ import {
 // Data field values:
 // https://research.im.dhis2.org/in5320g15/api/dataElements/DATAELEMENTID
 
-const queries = {
+const eventQuery = {
     events: {
         resource: 'tracker/events',
         params: {
             program: 'UxK2o06ScIe', // program id for school inspections
+            fields: 'status,orgUnit,occurredAt,createdBy[username],updatedBy[username],dataValues[dataElement,value],notes',
         }
-    },
-    organisationUnits: {
-        resource: 'organisationUnits',
-        params: {
-            paging: false,
-            fields: 'id,displayName'
-        }
-    },
-    dataElements: {
-        resource: 'dataElements',
-        params: {
-            paging: false,
-            fields: 'id,formName',
-        }
-    },
+    }
 }
 
-const mergeData = (data) => {
+
+const mergeData = (eventsData, metaData) => {
     // A set of organisation unit IDs that appears in the school inspections done:
-    const orgs = new Set(data.events.events.map(event => event.orgUnit));
+    const orgs = new Set(eventsData.events.events.map(event => event.orgUnit));
 
     // Filter out org-objects which doesnt appear to have a school inspection:
-    const orgsWithEvent = data.organisationUnits.organisationUnits.filter(org => orgs.has(org.id));
+    const orgsWithEvent = metaData.organisationUnits.organisationUnits.filter(org => orgs.has(org.id));
 
     return orgsWithEvent.map(org => {
-        let matchedEvents = data.events.events.filter(event => 
+        let matchedEvents = eventsData.events.events.filter(event => 
             event.orgUnit === org.id
         );
 
@@ -77,7 +65,7 @@ const mergeData = (data) => {
                 }),
                 elements: event.dataValues.map(value => { 
                     // Find the name for the dataElement:
-                    const element = data.dataElements.dataElements.find(element =>
+                    const element = metaData.dataElements.dataElements.find(element =>
                         element.id === value.dataElement
                     );
                     return {
@@ -98,9 +86,8 @@ const Loading = () => {
     </Box>
 }
 
-export default function DashboardView() {
-    const { loading, error, data } = useDataQuery(queries);
-    const [expandedRow, setExpendedRow] = useState(null);
+function DashboardContent({ eventsData }) {
+    const [expandedRow, setExpandedRow] = useState(null);
     const [selectedInspection, setSelectedInspection] = useState(null);
     const [selectedName, setSelectedName] = useState("");
 
@@ -113,10 +100,36 @@ export default function DashboardView() {
         setSelectedName("");
     }
 
-    if (loading) return Loading(); 
-    if (error) return <p>Error: {error.message}</p>;
+    const orgUnitIDs = [... new Set(eventsData.events.events.map(event => event.orgUnit))];
+    const dataElementIDs = [... new Set(eventsData.events.events.flatMap(event => 
+        event.dataValues.map(dataValue => dataValue.dataElement)
+    ))];
 
-    let mergedData = mergeData(data);
+    const metaDataQuery = {
+        organisationUnits: {
+            resource: 'organisationUnits',
+            params: {
+                filter: `id:in:[${orgUnitIDs.join(',')}]`,
+                paging: false,
+                fields: 'id,displayName'
+            }
+        },
+        dataElements: {
+            resource: 'dataElements',
+            params: {
+                filter: `id:in:[${dataElementIDs.join(',')}]`,
+                paging: false,
+                fields: 'id,formName',
+            }
+        },
+    }
+
+    const { loading, error, data } = useDataQuery(metaDataQuery);
+
+    if (loading) return Loading();
+    if (error) return <p>Error: {error.message}</p>
+
+    let mergedData = mergeData(eventsData, data);
     console.log("MERGED DATA: ", mergedData);
 
     return (
@@ -139,7 +152,7 @@ export default function DashboardView() {
                         <DataTableRow
                             key={key}
                             expanded={expandedRow === key}
-                            onExpandToggle={() => setExpendedRow(expandedRow === key ? null : key)}
+                            onExpandToggle={() => setExpandedRow(expandedRow === key ? null : key)}
                             expandableContent={
                                 <DataTable>
                                     <DataTableHead>
@@ -209,4 +222,13 @@ export default function DashboardView() {
             )}
         </>
     )
+}
+
+export default function DashboardView() {
+    const { loading, error, data } = useDataQuery(eventQuery);
+
+    if (loading) return Loading();
+    if (error) return <p>Error: {error.message}</p>;
+
+    return <DashboardContent eventsData={data} />;
 }
