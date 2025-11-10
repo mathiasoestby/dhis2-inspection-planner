@@ -1,5 +1,5 @@
 import { useDataQuery } from '@dhis2/app-runtime'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
     DataTable,
     DataTableHead,
@@ -37,6 +37,23 @@ const eventQuery = {
             fields: 'status,orgUnit,occurredAt,createdBy[username],updatedBy[username],dataValues[dataElement,value],notes',
         }
     }
+}
+
+const metaDataQuery = {
+    organisationUnits: {
+        resource: 'organisationUnits',
+        params: ({ orgUnitIDs }) => ({
+            filter: `id:in:[${orgUnitIDs.join(',')}]`,
+            fields: 'id,displayName'
+        })
+    },
+    dataElements: {
+        resource: 'dataElements',
+        params: ({ dataElementIDs }) =>  ({
+            filter: `id:in:[${dataElementIDs.join(',')}]`,
+            fields: 'id,formName',
+        })
+    },
 }
 
 
@@ -105,26 +122,7 @@ function DashboardContent({ eventsData }) {
         event.dataValues.map(dataValue => dataValue.dataElement)
     ))];
 
-    const metaDataQuery = {
-        organisationUnits: {
-            resource: 'organisationUnits',
-            params: {
-                filter: `id:in:[${orgUnitIDs.join(',')}]`,
-                paging: false,
-                fields: 'id,displayName'
-            }
-        },
-        dataElements: {
-            resource: 'dataElements',
-            params: {
-                filter: `id:in:[${dataElementIDs.join(',')}]`,
-                paging: false,
-                fields: 'id,formName',
-            }
-        },
-    }
-
-    const { loading, error, data } = useDataQuery(metaDataQuery);
+    const { loading, error, data } = useDataQuery(metaDataQuery, { variables: { orgUnitIDs, dataElementIDs } });
 
     if (loading) return Loading();
     if (error) return <p>Error: {error.message}</p>
