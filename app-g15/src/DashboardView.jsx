@@ -1,5 +1,5 @@
 import { useDataQuery } from '@dhis2/app-runtime'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
     DataTable,
     DataTableHead,
@@ -95,13 +95,13 @@ const mergeData = (eventsData, metaData) => {
     })
 }
 
-const Loading = () => {
+const Loading = () => (
     <Box>
         <CenteredContent>
             <CircularLoader />
         </CenteredContent>
     </Box>
-}
+)
 
 function DashboardContent({ eventsData }) {
     const [expandedRow, setExpandedRow] = useState(null);
