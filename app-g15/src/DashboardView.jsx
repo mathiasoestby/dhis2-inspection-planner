@@ -1,5 +1,5 @@
 import { useDataQuery } from '@dhis2/app-runtime'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
     DataTable,
     DataTableHead,
@@ -12,7 +12,12 @@ import {
     CenteredContent,
     CircularLoader,
     InputField,
-    Input
+    Button,
+    Modal,
+    ModalTitle,
+    ModalContent,
+    ModalActions,
+    ButtonStrip,
 } from '@dhis2/ui'
 
 // All school inspections:
@@ -48,24 +53,41 @@ const queries = {
 }
 
 const mergeData = (data) => {
-    return data.events.events.map(event => {
-        let matchedValue = data.organisationUnits.organisationUnits.find(organisation => 
-            organisation.id === event.orgUnit
+    // A set of organisation unit IDs that appears in the school inspections done:
+    const orgs = new Set(data.events.events.map(event => event.orgUnit));
+
+    // Filter out org-objects which doesnt appear to have a school inspection:
+    const orgsWithEvent = data.organisationUnits.organisationUnits.filter(org => orgs.has(org.id));
+
+    return orgsWithEvent.map(org => {
+        let matchedEvents = data.events.events.filter(event => 
+            event.orgUnit === org.id
         );
 
         return {
-            name: matchedValue.displayName,
-            orgId: matchedValue.id,
-            occurredAt: event.occurredAt,
-            inspectionElements: event.dataValues.map(value => ({
-                dataName: data.dataElements.dataElements.find(dataElement => 
-                    dataElement.id === value.dataElement
-                ).formName,
-                dataValue: value.value,
-            })),
-            notes: event.notes,
-        }
-    });
+            name: org.displayName,
+            orgId: org.id,
+            inspections: matchedEvents.map(event => ({
+                occurredAt: event.occurredAt,
+                createdBy: event.createdBy,
+                updatedBy: event.updatedBy,
+                status: event.status,
+                notes: event.notes.map(note => {
+                    return note.value
+                }),
+                elements: event.dataValues.map(value => { 
+                    // Find the name for the dataElement:
+                    const element = data.dataElements.dataElements.find(element =>
+                        element.id === value.dataElement
+                    );
+                    return {
+                        dataName: element.formName,
+                        dataValue: value.value
+                    }
+                })
+            }) 
+        )}
+    })
 }
 
 const Loading = () => {
@@ -76,31 +98,20 @@ const Loading = () => {
     </Box>
 }
 
-const getExpandableContent = (data) => {
-    return (
-        <>
-            <h2>Inspection</h2>
-
-            {data.inspectionElements.map((inspection, key) => (
-                <>
-                    <p key={key}>{inspection.dataName}</p>
-                    <InputField value={inspection.dataValue} readOnly />
-                </>
-            ))}
-
-            <h3>Notes</h3>
-
-            {data.notes.map((note, key) => (
-                <InputField key={key} value={note.value} readOnly />
-            ))}
-        </>
-    )
-}
-
-
 export default function DashboardView() {
     const { loading, error, data } = useDataQuery(queries);
     const [expandedRow, setExpendedRow] = useState(null);
+    const [selectedInspection, setSelectedInspection] = useState(null);
+    const [selectedName, setSelectedName] = useState("");
+
+    const handleOpen = (inspection, name) => {
+        setSelectedInspection(inspection);
+        setSelectedName(name);
+    }
+    const handleClose = () => {
+        setSelectedInspection(null);
+        setSelectedName("");
+    }
 
     if (loading) return Loading(); 
     if (error) return <p>Error: {error.message}</p>;
@@ -112,33 +123,90 @@ export default function DashboardView() {
         <>
             <h1>Dashboard</h1> 
 
-            <DataTable>
+             <DataTable>
                 <DataTableHead>
                     <DataTableRow>
                         <DataTableColumnHeader></DataTableColumnHeader>
                         <DataTableColumnHeader>School</DataTableColumnHeader>
-                        <DataTableColumnHeader>Date</DataTableColumnHeader>
+                        <DataTableColumnHeader>Latest</DataTableColumnHeader>
+                        <DataTableColumnHeader>Number of inspections</DataTableColumnHeader>
                         <DataTableColumnHeader>Status</DataTableColumnHeader>
                     </DataTableRow>
                 </DataTableHead>
 
                 <DataTableBody>
                     {mergedData.map((data, key) => (
-                        <DataTableRow 
+                        <DataTableRow
                             key={key}
                             expanded={expandedRow === key}
                             onExpandToggle={() => setExpendedRow(expandedRow === key ? null : key)}
-                            expandableContent={getExpandableContent(data)}
-                            >
-                            <DataTableCell >{data.name}</DataTableCell>
-                            <DataTableCell>{data.occurredAt.split('T')[0]}</DataTableCell>
-                            <DataTableCell>
-                                <Tag neutral>Status</Tag>
+                            expandableContent={
+                                <DataTable>
+                                    <DataTableHead>
+                                        <DataTableRow key={key}>
+                                            <DataTableColumnHeader>Done by</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Occurance</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Status</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Action</DataTableColumnHeader>
+                                        </DataTableRow>
+                                    </DataTableHead>
+
+                                    <DataTableBody>
+                                        {data.inspections.map((inspection, key) => 
+                                            <DataTableRow key={key}>
+                                                <DataTableCell staticStyle>{inspection.createdBy.username}</DataTableCell>
+                                                <DataTableCell staticStyle>{inspection.occurredAt.split('T')[0]}</DataTableCell>
+                                                <DataTableCell staticStyle>{inspection.status}</DataTableCell>
+                                                <DataTableCell staticStyle>
+                                                    <Button small onClick={() => handleOpen(inspection, data.name)}>View</Button>
+                                                </DataTableCell>
+                                            </DataTableRow>
+                                        )}
+                                    </DataTableBody>
+                                </DataTable>
+                            }
+                        >
+                            <DataTableCell staticStyle>{data.name}</DataTableCell>
+                            <DataTableCell staticStyle>{data.inspections[0].occurredAt.split('T')[0]}</DataTableCell>
+                            <DataTableCell staticStyle>{data.inspections.length}</DataTableCell>
+                            <DataTableCell staticStyle>
+                                <Tag neutral>Neutral</Tag>
                             </DataTableCell>
                         </DataTableRow>
                     ))}
                 </DataTableBody>
             </DataTable>
+            
+            {selectedInspection && (
+                <Modal onClose={handleClose}>
+                    <ModalTitle>Inspection - {selectedName}</ModalTitle>
+
+                    <ModalContent>
+                        {selectedInspection.elements.map((element, key) => 
+                            <Box key={key}>
+                                <p>{element.dataName}</p>
+                                <InputField staticStyle value={element.dataValue} readOnly />
+                            </Box>
+                        )}
+
+                        <h3>Notes</h3>
+
+                        {selectedInspection.notes && selectedInspection.notes.length > 0 ? (
+                            selectedInspection.notes.map((note, key) => 
+                                <Box key={key}>
+                                    <InputField staticStyle value={note} readOnly />
+                                </Box>
+                            )) : (<p>No notes available.</p>)
+                        }
+                    </ModalContent>
+
+                    <ModalActions>
+                        <ButtonStrip end>
+                            <Button onClick={handleClose}>Close</Button>
+                        </ButtonStrip>
+                    </ModalActions>
+                </Modal>
+            )}
         </>
     )
 }
