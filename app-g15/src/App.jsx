@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React, { useCallback, useMemo, useState } from "react"
 import { Provider } from "@dhis2/app-runtime"
 import { CssReset, TabBar, Tab, Box } from "@dhis2/ui"
 
@@ -12,35 +12,52 @@ const runtimeConfig = {
     apiVersion: 40,
 }
 
-function AppContent() {
-    const [active, setActive] = useState("dashboard")
+const ROUTES = {
+    PLANNER: "planner",
+    FORM: "form",
+    SUMMARY: "summary",
+    DASHBOARD: "dashboard",
+}
+
+export function AppContent() {
+    const [active, setActive] = useState(ROUTES.PLANNER)
     const [selectedSchool, setSelectedSchool] = useState(null)
     const [inspections, setInspections] = useState([])
     const [summary, setSummary] = useState(null)
     const [formData, setFormData] = useState({})
 
-    const handleStartInspection = (school) => {
+    // Start ny inspeksjon fra Planner
+    const handleStartInspection = useCallback((school) => {
+        setSelectedSchool(school || null)
         setFormData({})
-        setSelectedSchool(school)
-        setActive("form")
+        setSummary(null)
+        setActive(ROUTES.FORM)
+    }, [])
+
+    // Robust parser for tall
+    const toNum = (v) => {
+        if (v === "" || v === null || v === undefined) return 0
+        const n = Number(v)
+        return Number.isFinite(n) ? n : 0
     }
 
-    const handleSubmitInspection = (values) => {
-        const toNum = (v) => (v === "" || v == null ? 0 : Number(v))
+    // Submit fra InspectionForm
+    const handleSubmitInspection = useCallback((values) => {
+        // Defensive: sikre at vi alltid får et objekt
+        const v = values || {}
 
-        // Henter riktig fra InspectionForm.jsx
-        const learners = toNum(values.learners)
-        const teachers = toNum(values.teachers)
-        const classrooms = toNum(values.classrooms)
-        const toilets = toNum(values.toilets) // kan legges til i skjema senere
-        const textbooks = toNum(values.textbooks)
-        const seats = toNum(values.seats)
-        const femaleLearners = toNum(values.femaleLearners)
-        const maleLearners = toNum(values.maleLearners)
-        const femaleTeachers = toNum(values.femaleTeachers)
-        const maleTeachers = toNum(values.maleTeachers)
+        const learners = toNum(v.learners)
+        const teachers = toNum(v.teachers)
+        const classrooms = toNum(v.classrooms)
+        const toilets = toNum(v.toilets)
+        const textbooks = toNum(v.textbooks)
+        const seats = toNum(v.seats)
 
-        // Beregner ratioer basert på UiO-krav
+        const femaleLearners = toNum(v.femaleLearners)
+        const maleLearners = toNum(v.maleLearners)
+        const femaleTeachers = toNum(v.femaleTeachers)
+        const maleTeachers = toNum(v.maleTeachers)
+
         const ratios = {
             seatPerLearner: learners > 0 ? seats / learners : 0,
             textbookPerLearner: learners > 0 ? textbooks / learners : 0,
@@ -54,7 +71,6 @@ function AppContent() {
                     : 0,
         }
 
-        // Standardverdier fra oppgavetekst (Edutopia)
         const standards = {
             seatPerLearner: { cmp: ">=", target: 1 },
             textbookPerLearner: { cmp: ">=", target: 1 },
@@ -64,7 +80,6 @@ function AppContent() {
             gpi: { cmp: "≈", target: 1, tolerance: 0.2 },
         }
 
-        // Evaluering
         const ok = {
             seatPerLearner: ratios.seatPerLearner >= 1,
             textbookPerLearner: ratios.textbookPerLearner >= 1,
@@ -74,63 +89,85 @@ function AppContent() {
             gpi: ratios.gpi >= 0.8 && ratios.gpi <= 1.2,
         }
 
-        // Samlet datastruktur for oppsummering
         const data = {
             school: selectedSchool?.name || "Unknown School",
             schoolId: selectedSchool?.id || null,
-            reportDate: values.reportDate || null,
-            complete: values.complete || false,
-            notes: values.notes || "",
-            values,
+            reportDate: v.reportDate || null,
+            complete: Boolean(v.complete),
+            // NB: notes lagres lokalt i InspectionForm; hvis du vil ha dem her,
+            // legg dem inn i formData der og send som values.notes
+            notes: v.notes || "",
+            values: v,
             ratios,
             standards,
             ok,
             submittedAt: new Date().toISOString(),
         }
 
+        // Oppdater state og naviger — viktig: gjør i riktig rekkefølge
         setInspections((prev) => [...prev, data])
         setSummary(data)
-        setActive("summary")
-    }
+        setActive(ROUTES.SUMMARY)
+    }, [selectedSchool])
 
-    const handleSummaryDone = () => {
-        setSelectedSchool(null)
-        setSummary(null)
-        setActive("dashboard")
-    }
+    // Ferdig med oppsummering → dashboard
+    const handleSummaryDone = useCallback(() => {
+        setActive(ROUTES.DASHBOARD)
+        // valgfritt: reset form og valgt skole hvis du vil tvinge ny flyt
+        // setSelectedSchool(null)
+        // setFormData({})
+    }, [])
 
-    return (
-        <Box padding="16px">
+    const plannerDisabled = false
+    const formDisabled = !selectedSchool
+    const summaryDisabled = !summary
+    const dashboardDisabled = false
+
+    const tabBar = useMemo(
+        () => (
             <TabBar>
-                <Tab selected={active === "planner"} onClick={() => setActive("planner")}>
+                <Tab selected={active === ROUTES.PLANNER} onClick={() => setActive(ROUTES.PLANNER)} disabled={plannerDisabled}>
                     Planner
                 </Tab>
-                <Tab selected={active === "form"} disabled={!selectedSchool} onClick={() => setActive("form")}>
+                <Tab selected={active === ROUTES.FORM} onClick={() => !formDisabled && setActive(ROUTES.FORM)} disabled={formDisabled}>
                     Inspection Form
                 </Tab>
-                <Tab selected={active === "summary"} disabled={!summary} onClick={() => setActive("summary")}>
+                <Tab selected={active === ROUTES.SUMMARY} onClick={() => !summaryDisabled && setActive(ROUTES.SUMMARY)} disabled={summaryDisabled}>
                     Summary
                 </Tab>
-                <Tab selected={active === "dashboard"} onClick={() => setActive("dashboard")}>
+                <Tab selected={active === ROUTES.DASHBOARD} onClick={() => setActive(ROUTES.DASHBOARD)} disabled={dashboardDisabled}>
                     Dashboard
                 </Tab>
             </TabBar>
+        ),
+        [active, plannerDisabled, formDisabled, summaryDisabled, dashboardDisabled]
+    )
 
-            {active === "planner" && (
+    return (
+        <Box padding="16px">
+            {tabBar}
+
+            {active === ROUTES.PLANNER && (
                 <PlannerView inspections={inspections} onStartInspection={handleStartInspection} />
             )}
-            {active === "form" && selectedSchool && (
+
+            {active === ROUTES.FORM && selectedSchool && (
                 <InspectionForm
+                    key={selectedSchool?.id || "form"}   // key tvinger remount når skole byttes
                     school={selectedSchool}
                     formData={formData}
                     setFormData={setFormData}
                     onSubmit={handleSubmitInspection}
                 />
             )}
-            {active === "summary" && summary && (
+
+            {active === ROUTES.SUMMARY && summary && (
                 <ReportSummary summary={summary} onDone={handleSummaryDone} />
             )}
-            {active === "dashboard" && <DashboardView />}
+
+            {active === ROUTES.DASHBOARD && (
+                <DashboardView inspections={inspections} />
+            )}
         </Box>
     )
 }
