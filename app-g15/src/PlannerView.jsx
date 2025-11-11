@@ -25,7 +25,7 @@ const PAGE_SIZE = 20;
 // Split queries for better partial loading / independent refetching
 const clustersQuery = {
     clusters: {
-        resource: "organisationUnits/Bp3y61WbHwn",
+        resource: "organisationUnits/Jj1IUjjPaWf", //Bp3y61WbHwn
         params: {
             fields: "name,children[name,id,geometry,dataSets[name,id],parent[id, name],programs[name,id]]",
             paging: false, // TODO: Implement paging
@@ -67,7 +67,7 @@ export default function PlannerView({ onStartInspection }) {
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("all");
     const [page, setPage] = useState(1);
-    const pageSize = PAGE_SIZE;
+    const [pageSize, setPageSize] = useState(PAGE_SIZE);
 
     if (loadingClusters)
         return (
@@ -131,7 +131,7 @@ export default function PlannerView({ onStartInspection }) {
                       month: "2-digit",
                       year: "2-digit",
                   })
-                : null,
+                : "Not inspected",
             status: computeStatus(lastEvent),
         };
     });
@@ -150,19 +150,19 @@ export default function PlannerView({ onStartInspection }) {
 
     return (
         <Box
-            padding="24px"
-            background="var(--colors-grey100)"
+            padding={spacers.dp24}
+            background={colors.grey100}
             height="calc(100vh - 80px)"
             overflowY="auto"
         >
-            <Card padding="24px" elevation="medium">
+            <Card padding={spacers.dp24}>
                 <Box
                     display="flex"
                     justify="space-between"
                     alignItems="center"
-                    marginBottom="24px"
+                    marginBottom={spacers.dp24}
                 >
-                    <Box display="flex" gap="8px">
+                    <Box display="flex" gap={spacers.dp8}>
                         {["all", "critical", "overdue", "incomplete", "ok"].map(
                             (f) => (
                                 <Chip
@@ -192,122 +192,103 @@ export default function PlannerView({ onStartInspection }) {
                         width="260px"
                     />
                 </Box>
+                <Divider margin={`${spacers.dp16} 0`} />
+                <PlannerTable
+                    schools={paginated}
+                    onStartInspection={onStartInspection}
+                    error={errorInspections}
+                    fetching={fetchingInspections}
+                />
 
-                <Divider margin="16px 0" />
-
-                <DataTable>
-                    <DataTableHead>
-                        <DataTableRow>
-                            <DataTableColumnHeader>Name</DataTableColumnHeader>
-                            <DataTableColumnHeader>
-                                Parent District
-                            </DataTableColumnHeader>
-                            <DataTableColumnHeader>
-                                Last Inspection
-                            </DataTableColumnHeader>
-                            <DataTableColumnHeader>
-                                Status
-                            </DataTableColumnHeader>
-                            <DataTableColumnHeader>
-                                Action
-                            </DataTableColumnHeader>
-                        </DataTableRow>
-                    </DataTableHead>
-
-                    <DataTableBody>
-                        {paginated.map((school, index) => (
-                            <DataTableRow
-                                key={school.id}
-                                style={{
-                                    backgroundColor:
-                                        index % 2 === 0 ? "#fff" : "#f7f9fa",
-                                }}
-                            >
-                                <DataTableCell>{school.name}</DataTableCell>
-                                <DataTableCell>{school.parent}</DataTableCell>
-                                <DataTableCell>
-                                    {(loadingInspections ||
-                                        fetchingInspections) && (
-                                        <CircularLoader small />
-                                    )}
-                                    {errorInspections && (
-                                        <Tag
-                                            negative
-                                            bold
-                                            icon={<IconError16 />}
-                                        ></Tag>
-                                    )}
-                                    {inspectionsData &&
-                                        !fetchingInspections && (
-                                            <span
-                                                style={{
-                                                    color: school.lastInspection
-                                                        ? colors.grey900
-                                                        : colors.red700,
-                                                }}
-                                            >
-                                                {school.lastInspection ||
-                                                    "Not inspected"}
-                                            </span>
-                                        )}
-                                </DataTableCell>
-                                <DataTableCell>
-                                    {school.status === "Critical" && (
-                                        <Tag negative>Critical</Tag>
-                                    )}
-                                    {school.status === "Overdue" && (
-                                        <Tag neutral>Overdue</Tag>
-                                    )}
-                                    {school.status === "Incomplete" && (
-                                        <Tag bold>Incomplete</Tag>
-                                    )}
-                                    {school.status === "OK" && (
-                                        <Tag positive>OK</Tag>
-                                    )}
-                                </DataTableCell>
-                                <DataTableCell>
-                                    <Box margin={spacers.dp4}>
-                                        <Button
-                                            onClick={() =>
-                                                onStartInspection(school)
-                                            }
-                                        >
-                                            Start inspection
-                                        </Button>
-                                    </Box>
-                                </DataTableCell>
-                            </DataTableRow>
-                        ))}
-                    </DataTableBody>
-                </DataTable>
-
-                <Box marginTop="16px" display="flex" justify="center">
+                <Box marginTop={spacers.dp16} display="flex" justify="center">
                     <Pagination
                         page={page}
                         pageCount={totalPages}
                         pageSize={pageSize}
                         total={filtered.length}
                         onPageChange={(next) => setPage(next)}
-                        onPageSizeChange={() => {}}
+                        onPageSizeChange={(newSize) => setPageSize(newSize)}
                     />
                 </Box>
             </Card>
             <AlertStack>
-                {errorInspections && (
-                    <AlertBar
-                        critical
-                        actions={[
-                            {
-                                label: "Reload inspections",
-                                onClick: refetchInspections,
-                            },
-                        ]}
-                    >
-                        Could not get inspection data:{" "}
-                        {errorInspections.message || "Unknown error"}
-                    </AlertBar>
-                )}
+                <AlertBar
+                    critical
+                    hidden={errorInspections ? false : true}
+                    actions={[
+                        {
+                            label: "Reload inspections",
+                            onClick: refetchInspections,
+                        },
+                    ]}
+                >
+                    Could not get inspection data:{" "}
+                    {errorInspections?.message || "Unknown error"}
+                </AlertBar>
             </AlertStack>
         </Box>
+    );
+}
+
+function PlannerTable({ schools, onStartInspection, error, fetching }) {
+
+    return (
+        <DataTable>
+            <DataTableHead>
+                <DataTableRow>
+                    <DataTableColumnHeader>Name</DataTableColumnHeader>
+                    <DataTableColumnHeader>
+                        Parent District
+                    </DataTableColumnHeader>
+                    <DataTableColumnHeader>
+                        Last Inspection
+                        {fetching ? (
+                            <CircularLoader small />
+                        ) : error ? (
+                            <IconError16 />
+                        ) : (
+                            ""
+                        )}
+                    </DataTableColumnHeader>
+                    <DataTableColumnHeader>Status</DataTableColumnHeader>
+                    <DataTableColumnHeader>Action</DataTableColumnHeader>
+                </DataTableRow>
+            </DataTableHead>
+
+            <DataTableBody>
+                {schools.map((school, index) => (
+                    <DataTableRow
+                        key={school.id}
+                    >
+                        <DataTableCell>{school.name}</DataTableCell>
+                        <DataTableCell>{school.parent}</DataTableCell>
+                        <DataTableCell error={school.lastInspection === "Not inspected"}>
+                            {school.lastInspection}
+                        </DataTableCell>
+                        <DataTableCell>
+                            {school.status === "Critical" && (
+                                <Tag negative>Critical</Tag>
+                            )}
+                            {school.status === "Overdue" && (
+                                <Tag neutral>Overdue</Tag>
+                            )}
+                            {school.status === "Incomplete" && (
+                                <Tag bold>Incomplete</Tag>
+                            )}
+                            {school.status === "OK" && <Tag positive>OK</Tag>}
+                        </DataTableCell>
+                        <DataTableCell>
+                            <Box margin={spacers.dp4}>
+                                <Button
+                                    onClick={() => onStartInspection(school)}
+                                >
+                                    Start inspection
+                                </Button>
+                            </Box>
+                        </DataTableCell>
+                    </DataTableRow>
+                ))}
+            </DataTableBody>
+        </DataTable>
     );
 }
