@@ -18,6 +18,7 @@ import {
     ModalContent,
     ModalActions,
     ButtonStrip,
+    Pagination,
 } from '@dhis2/ui'
 
 // All school inspections:
@@ -29,13 +30,18 @@ import {
 // Data field values:
 // https://research.im.dhis2.org/in5320g15/api/dataElements/DATAELEMENTID
 
+const PAGE_SIZE = 10;
+
 const eventQuery = {
     events: {
         resource: 'tracker/events',
-        params: {
+        params: ({ page = 1 }) => ({
             program: 'UxK2o06ScIe', // program id for school inspections
             fields: 'status,orgUnit,occurredAt,createdBy[username],updatedBy[username],dataValues[dataElement,value],notes',
-        }
+            pageSize: PAGE_SIZE,
+            page: page,
+            paging: true,
+        })
     }
 }
 
@@ -103,7 +109,7 @@ const Loading = () => (
     </Box>
 )
 
-function DashboardContent({ eventsData }) {
+function DashboardContent({ eventsData, handlePageChange, pager }) {
     const [expandedRow, setExpandedRow] = useState(null);
     const [selectedInspection, setSelectedInspection] = useState(null);
     const [selectedName, setSelectedName] = useState("");
@@ -218,15 +224,31 @@ function DashboardContent({ eventsData }) {
                     </ModalActions>
                 </Modal>
             )}
+
+            {pager && 
+                <Pagination
+                    page={pager.page}
+                    pageCount={pager.pageCount}
+                    pageSize={PAGE_SIZE} 
+                    total={pager.total}
+                    onPageChange={handlePageChange}
+                />
+            }
         </>
     )
 }
 
 export default function DashboardView() {
-    const { loading, error, data } = useDataQuery(eventQuery);
+    const { loading, error, data, refetch } = useDataQuery(eventQuery);
 
     if (loading) return Loading();
     if (error) return <p>Error: {error.message}</p>;
 
-    return <DashboardContent eventsData={data} />;
+    const pager = data.events.pager;
+
+    const handlePageChange = (nextPage) => {
+        refetch({ page: nextPage });
+    }
+
+    return <DashboardContent eventsData={data} handlePageChange={handlePageChange} pager={pager} />;
 }
