@@ -33,6 +33,7 @@ export function AppContent() {
         setSummary(null)
         setActive(ROUTES.FORM)
     }, [])
+ 
 
     // Robust parser for tall
     const toNum = (v) => {
@@ -142,7 +143,7 @@ export function AppContent() {
         ),
         [active, plannerDisabled, formDisabled, summaryDisabled, dashboardDisabled]
     )
-
+    console.log("school:", selectedSchool);
     return (
         <Box padding="16px">
             {tabBar}

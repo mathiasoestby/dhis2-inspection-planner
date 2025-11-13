@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from "react"
+import { useDataMutation, useDataQuery } from '@dhis2/app-runtime'
 import {
     Box,
     Button,
@@ -16,6 +17,224 @@ import {
 } from "@dhis2/ui"
 import { Field, Form, FormSpy } from "react-final-form"
 
+const EventMutation = {
+    resource: "tracker",
+    type: "create",
+    data: ({ program, programStage, orgUnit, dataValues }) => ({
+        events: [
+            {
+                program,
+                programStage,
+                orgUnit,
+                status: "COMPLETED",
+                occurredAt: new Date().toISOString().split("T")[0],
+                storedBy: "admin",
+                dataValues,
+            },
+        ],
+    }),
+}
+
+const programDataElementsQuery = {
+    program: {
+        resource: 'programs',
+        id: "UxK2o06ScIe",
+        params: {
+            fields: 'programStages[programStageDataElements[dataElement[id,formName,valueType,name,optionSetValue]]]'
+        }
+    }
+}
+
+const optionsQuery = {
+    options: {
+        resource: 'options',
+        params: {
+            fields: ['code', 'name'],
+            filter: 'optionSet.id:eq:SGCIMWrjdpI'
+        }
+    }
+}
+
+const jobReportQuery = {
+    jobReport: {
+        resource: 'tracker/jobs',
+        id: ({ jobId }) => `${jobId}/report`
+    }
+}
+
+export default function InspectionForm({ school, onSubmit, formData = {}, setFormData, submitting = false }){
+    const today = new Date().toLocaleDateString()
+    const [mutate, { loading, error, data }] = useDataMutation(EventMutation)
+    const { loading: loading2, error: error2, data: data2 } = useDataQuery(programDataElementsQuery)
+    const { loading: loading3, error: error3, data: data3 } = useDataQuery(optionsQuery)
+    const [jobID, setJobID] = useState(null);
+    const { data: jobData, refetch: refetchJob } = useDataQuery(jobReportQuery, {
+        variables: { jobId: null },
+        lazy: true,
+    });
+
+    const optionList = data3?.options?.options || []
+    const elements = data2?.program?.programStages?.[0]?.programStageDataElements?.map((pse) => ({
+        id: pse.dataElement.id,
+        formName: pse.dataElement.formName,
+        valueType: pse.dataElement.valueType,
+        name: pse.dataElement.name,
+        optionSetValue: pse.dataElement.optionSetValue,
+    })) || []
+    console.log("elements", elements);
+
+
+
+//  --------------------------- SUBMIT FUNCTION -----------------------------
+
+
+
+const handleSubmit = async (values) => {
+    console.log("Submitted", values);
+    const dataValues = elements.map(el => ({
+        dataElement: el.id,          
+        value: values[el.id] ?? ""   
+    }));
+
+
+    // Manuell setting av en dataElement med et OptionSet som ikke tar inn strings
+    // som values, altså en error for testing
+    // Fjern alt mellom denne kommentaren 
+    console.log("before", dataValues);
+    const testElementId = "gzhjCMe7OyS"; 
+    const index = dataValues.findIndex(dv => dv.dataElement === testElementId);
+    if(index !== -1){
+        alert("Doing on purpose error setting for error checking, please find and remove this section of code in InspectionForm.jsx");
+        dataValues[index].value = "Hello!"; 
+    }
+    console.log("after", dataValues);
+    // og denne kommentaren for å fikse slik at du kan faktisk poste det
+    // du har skrevet inn i formen
+
+     try{
+        const result = await mutate({
+            program: "UxK2o06ScIe",
+            programStage: "eJiBjm9Rl7E",
+            orgUnit: "vCrGxfUrgMN",
+            dataValues
+        });
+
+        console.log("✅ Event created:", result);
+        console.log("Got ID: ", result.response.id);
+        const jobId = result?.response?.id;
+        setJobID(jobId);
+        console.log("jobId", jobId);
+        await refetchJob({ jobId });
+        if(jobData?.jobReport?.status === "ERROR"){
+            alert(jobData?.jobReport?.validationReport?.errorReports[0].message);
+        }
+        
+    }catch(err){
+        console.error("❌ Failed to create event:", err);
+        alert("Failed to create event — check console for details.");
+    }
+}
+
+
+
+// --------------------------- RENDERING EACH FIELD ------------------------------
+
+
+
+    const renderField = ({ id, formName, valueType, optionSetValue }) => {
+            // Dropdown (Option Set)
+            if(optionSetValue){
+                return(
+                    <Field key={id} name={id}>
+                        {({ input }) => (
+                             <FieldGroup label={formName}>
+                                <SingleSelect
+                                    label={formName}
+                                    selected={input.value}
+                                    onChange={({ selected }) => input.onChange(selected)}
+                                >
+                                    {optionList.map((opt) => (
+                                        <SingleSelectOption
+                                            key={opt.code}
+                                            value={opt.code}
+                                            label={opt.name}
+                                        />
+                                    ))}
+                                </SingleSelect>
+                            </FieldGroup>        
+                        )}
+                    </Field>
+                )
+            }
+
+            // Boolean → Yes/No radio
+            if(valueType === "BOOLEAN"){
+                return(
+                    <Field key={id} name={id}>
+                        {({ input }) => (
+                            <FieldGroup label={formName}>
+                                <Radio
+                                    label="Yes"
+                                    value="true"
+                                    checked={input.value === "true" || input.value === true}
+                                    onChange={() => input.onChange("true")}
+                                />
+                                <Radio
+                                    label="No"
+                                    value="false"
+                                    checked={input.value === "false" || input.value === false}
+                                    onChange={() => input.onChange("false")}
+                                />
+                            </FieldGroup>
+                        )}
+                    </Field>
+                )
+            }   
+
+            // Number / Integer inputs
+            if(["NUMBER","INTEGER_ZERO_OR_POSITIVE"].includes(valueType)){
+                return(
+                    <Field key={id} name={id}>
+                        {({ input }) => (
+                                <InputField
+                                label={formName}
+                                type="number"
+                                value={input.value || ""}
+                                onChange={({ value }) => input.onChange(value)}
+                            />
+                        )}
+                    </Field>
+                )
+            }
+        }
+
+
+    //--------------------------- MAIN FORM RENDERING ------------------------------------------
+    return(
+        <div style={{ maxWidth: 800, margin: "0 auto" }}>
+            <h2>{school?.name || "School"} Inspection Form</h2>
+            <Form onSubmit={handleSubmit}>
+                {({ handleSubmit, submitting, pristine }) => (
+                    <form onSubmit={handleSubmit}>
+                    <Box>
+                        {elements.map(el => (
+                        <Box key={el.id} marginBottom="16px">
+                            {renderField(el)}
+                        </Box>
+                        ))}
+                        <Divider margin="16px 0" />
+                        <Button primary type="submit" disabled={submitting || pristine}>
+                        Save
+                        </Button>
+                    </Box>
+                    </form>
+                )}
+            </Form>
+        </div>
+    );
+}
+
+/*
 const containerStyle = {
     display: "flex",
     justifyContent: "center",
@@ -149,7 +368,7 @@ const validateInspection = (values = {}) => {
             errors.cleanToilets = "Clean toilets cannot exceed total toilets."
         }
     }
-
+//handlecreateevent
     Object.entries(requiredRadioMessages).forEach(([field, message]) => {
         if (isBlank(values[field])) {
             errors[field] = message
@@ -213,13 +432,74 @@ const RatingSelect = ({ name, label }) => (
         )}
     </Field>
 )
+*/
 
+
+ //program: "UxK2o06ScIe",
+       //     programStage: "eJiBjm9Rl7E",
+        //    orgUnit: "vCrGxfUrgMN",
+/*const handleCreateEvent = async () => {
+    try {
+        console.log("doing mutation");
+        const result = await mutate({
+           program: "UxK2o06ScIe",
+            programStage: "eJiBjm9Rl7E",
+            orgUnit: "vCrGxfUrgMN",
+            dataValues: [
+                { dataElement: "Nvp4hIbXrzF", value: "true" },
+                { dataElement: "gzhjCMe7OyS", value: "1" },
+                { dataElement: "IKiSAA19Xvl", value: "true" },
+                { dataElement: "MH2eDd7qWxR", value: "1" },
+                { dataElement: "n9KwS4rY2HC", value: "false" },
+                { dataElement: "ie3bFiVatHT", value: "4" },
+                { dataElement: "Y6DQqwTdhiZ", value: "true" },
+                { dataElement: "IAomDvMcUDr", value: "1" },
+                { dataElement: "ya5SyA5hej4", value: "13" },
+                { dataElement: "XIgpDhDC4Ol", value: "12" },
+                { dataElement: "XThfmg6f2oC", value: "true" },
+                { dataElement: "JzZfwXtdL6G", value: "2" },
+                { dataElement: "fOQLJZXaGc0", value: "1" },
+                { dataElement: "LdcdlvtOqCa", value: "23" },
+                { dataElement: "xiaOnejpgdY", value: "1" },
+                { dataElement: "jJMhXmFIysR", value: "1" },
+                { dataElement: "QXcKg7GSr4e", value: "5" },
+                { dataElement: "OGmIo4kFUYr", value: "6" },
+                { dataElement: "Zy2bdINTA6W", value: "2" },
+                {dataElement: "g7b1iutNl9v", value: "4"},
+                {dataElement: "LUf2YUKvsIX", value: "5"},
+                {dataElement: "NlZm4uNDbUr", value: "1"},
+                {dataElement: "iuQ2iVheUjf", value: "12"},
+                {dataElement: "PnPkfmvm0Cm", value: "1"},
+                {dataElement: "TmvaGs42UDo", value: "1"}
+            ]
+        })
+
+        console.log("✅ Event created:", result)
+        alert("Event created successfully!")
+    } catch (err) {
+        console.error("❌ Failed to create event:", err)
+        alert("Failed to create event — check console for details.")
+    }
+}*/
+
+/* 
 export default function InspectionForm({ school, onSubmit, formData = {}, setFormData, submitting = false }) {
     const today = new Date().toLocaleDateString()
     const [saving, setSaving] = useState(false)
     const [newNote, setNewNote] = useState("")
     const [addingNote, setAddingNote] = useState(false)
+    const [mutate, { loading, error, data }] = useDataMutation(EventMutation)
     const topRef = useRef(null)
+    const { loading: loading2, error: error2, data: data2 } = useDataQuery(programDataElementsQuery)
+    const { loading: loading3, error: error3, data: data3 } = useDataQuery(optionsQuery)
+   
+    if(data3) console.log("data", data3.options.options);
+    if(data2){
+        const elements = data2.program.programStages[0].programStageDataElements.map(
+            (pse) => ({formName: pse.dataElement.formName, valueType: pse.dataElement.valueType, 
+                       name: pse.dataElement.name, optionSetValue: pse.dataElement.optionSetValue})
+        );
+            console.log("elements", elements);
 
     const initialValues = useMemo(
         () => {
@@ -234,6 +514,53 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
         },
         [formData]
     )
+     //program: "UxK2o06ScIe",
+       //     programStage: "eJiBjm9Rl7E",
+        //    orgUnit: "vCrGxfUrgMN",
+const handleCreateEvent = async () => {
+    try {
+        console.log("doing mutation");
+        const result = await mutate({
+           program: "UxK2o06ScIe",
+            programStage: "eJiBjm9Rl7E",
+            orgUnit: "vCrGxfUrgMN",
+            dataValues: [
+                { dataElement: "Nvp4hIbXrzF", value: "true" },
+                { dataElement: "gzhjCMe7OyS", value: "1" },
+                { dataElement: "IKiSAA19Xvl", value: "true" },
+                { dataElement: "MH2eDd7qWxR", value: "1" },
+                { dataElement: "n9KwS4rY2HC", value: "false" },
+                { dataElement: "ie3bFiVatHT", value: "4" },
+                { dataElement: "Y6DQqwTdhiZ", value: "true" },
+                { dataElement: "IAomDvMcUDr", value: "1" },
+                { dataElement: "ya5SyA5hej4", value: "13" },
+                { dataElement: "XIgpDhDC4Ol", value: "12" },
+                { dataElement: "XThfmg6f2oC", value: "true" },
+                { dataElement: "JzZfwXtdL6G", value: "2" },
+                { dataElement: "fOQLJZXaGc0", value: "1" },
+                { dataElement: "LdcdlvtOqCa", value: "23" },
+                { dataElement: "xiaOnejpgdY", value: "1" },
+                { dataElement: "jJMhXmFIysR", value: "1" },
+                { dataElement: "QXcKg7GSr4e", value: "5" },
+                { dataElement: "OGmIo4kFUYr", value: "6" },
+                { dataElement: "Zy2bdINTA6W", value: "2" },
+                {dataElement: "g7b1iutNl9v", value: "4"},
+                {dataElement: "LUf2YUKvsIX", value: "5"},
+                {dataElement: "NlZm4uNDbUr", value: "1"},
+                {dataElement: "iuQ2iVheUjf", value: "12"},
+                {dataElement: "PnPkfmvm0Cm", value: "1"},
+                {dataElement: "TmvaGs42UDo", value: "1"}
+            ]
+        })
+
+        console.log("✅ Event created:", result)
+        alert("Event created successfully!")
+    } catch (err) {
+        console.error("❌ Failed to create event:", err)
+        alert("Failed to create event — check console for details.")
+    }
+}
+
 
     const persistFormData = typeof setFormData === "function" ? setFormData : null
 
@@ -260,7 +587,6 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
         setAddingNote(false)
         setNewNote("")
     }
-
     return (
         <div style={containerStyle}>
             <Form
@@ -587,7 +913,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     ))
                                 )}
                             </div>
-                                                            <Divider margin="10px 0" />
+                            <Divider margin="10px 0" />
 
                             <div style={sectionStyle}>
                                 <Box marginTop="16px" display="flex" justify="space-between">
@@ -598,8 +924,8 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                         disabled={disableActions}
                                     >
                                         Cancel
-                                    </Button>
-                                    <Button primary type="submit" disabled={disableActions}>
+                                    </Button> 
+                                    <Button primary type="submit" disabled={disableActions} onClick={()=>{console.log("Hello!\n");}}> 
                                         {disableActions ? "Saving to School Inspection..." : "Save and exit"}
                                     </Button>
                                 </Box>
@@ -611,3 +937,4 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
         </div>
     )
 }
+ */
