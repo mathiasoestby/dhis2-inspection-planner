@@ -133,6 +133,14 @@ function DashboardContent({ eventsData }) {
         setSelectedName("");
     };
 
+    const [selectedComp, setSelectedComp] = useState(null);
+    const handleOpenComp = (school) => {
+        setSelectedComp(school);
+    };
+    const handleCloseComp = () => {
+        setSelectedComp(null);
+    };
+
     const orgUnitIDs = [... new Set(eventsData.events.events.map(event => event.orgUnit))];
     const dataElementIDs = [... new Set(eventsData.events.events.flatMap(event => 
         event.dataValues.map(dataValue => dataValue.dataElement)
@@ -160,6 +168,7 @@ function DashboardContent({ eventsData }) {
         setCurrentPageSize(parseInt(newPageSize));
         setCurrentPage(1);
     };
+
 
     return (
         <>
@@ -218,7 +227,7 @@ function DashboardContent({ eventsData }) {
                                         <MenuSectionHeader dense={true} label='Schools from same district' />
 
                                         {data.comparisonSchools.map((school, index) =>
-                                            <MenuItem key={index} label={school.name} onClick={() => undefined}></MenuItem> 
+                                            <MenuItem key={index} label={school.name} onClick={() => handleOpenComp(school)}></MenuItem> 
                                         )}
                                     </FlyoutMenu>
                                 }>Compare with</DropdownButton>
@@ -230,6 +239,19 @@ function DashboardContent({ eventsData }) {
                     ))}
                 </DataTableBody>
             </DataTable>
+
+            {selectedComp && (
+               <Modal onClose={handleCloseComp}>
+                    <ModalTitle>{selectedComp.name}</ModalTitle>
+
+                    <ModalContent>WIP</ModalContent>
+                    <ModalActions>
+                        <ButtonStrip>
+                            <Button onClick={handleCloseComp}>Close</Button>
+                        </ButtonStrip>
+                    </ModalActions>
+               </Modal>
+            )}
             
             {selectedInspection && (
                 <Modal onClose={handleClose}>
@@ -261,8 +283,6 @@ function DashboardContent({ eventsData }) {
                     </ModalActions>
                 </Modal>
             )}
-
-
 
             <Pagination
                 page={currentPage}
