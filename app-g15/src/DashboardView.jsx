@@ -19,6 +19,10 @@ import {
     ModalActions,
     ButtonStrip,
     Pagination,
+    DropdownButton,
+    FlyoutMenu,
+    MenuItem,
+    MenuSectionHeader,
 } from '@dhis2/ui'
 
 // All school inspections:
@@ -49,7 +53,7 @@ const metaDataQuery = {
         resource: 'organisationUnits',
         params: ({ orgUnitIDs }) => ({
             filter: `id:in:[${orgUnitIDs.join(',')}]`,
-            fields: 'id,displayName'
+            fields: 'id,displayName,parent[children[id,displayName]]'
         })
     },
     dataElements: {
@@ -60,7 +64,6 @@ const metaDataQuery = {
         })
     },
 }
-
 
 const mergeData = (eventsData, metaData) => {
     // A set of organisation unit IDs that appears in the school inspections done:
@@ -77,6 +80,10 @@ const mergeData = (eventsData, metaData) => {
         return {
             name: org.displayName,
             orgId: org.id,
+            comparisonSchools: org.parent.children.map(child => ({
+                name: child.displayName,
+                orgId: child.id
+            })),
             inspections: matchedEvents.map(event => ({
                 occurredAt: event.occurredAt,
                 createdBy: event.createdBy,
@@ -165,6 +172,7 @@ function DashboardContent({ eventsData }) {
                         <DataTableColumnHeader>School</DataTableColumnHeader>
                         <DataTableColumnHeader>Latest</DataTableColumnHeader>
                         <DataTableColumnHeader>Number of inspections</DataTableColumnHeader>
+                        <DataTableColumnHeader>Action</DataTableColumnHeader>
                         <DataTableColumnHeader>Status</DataTableColumnHeader>
                     </DataTableRow>
                 </DataTableHead>
@@ -205,6 +213,17 @@ function DashboardContent({ eventsData }) {
                             <DataTableCell staticStyle>{data.inspections[0].occurredAt.split('T')[0]}</DataTableCell>
                             <DataTableCell staticStyle>{data.inspections.length}</DataTableCell>
                             <DataTableCell staticStyle>
+                                <DropdownButton component={
+                                    <FlyoutMenu maxHeight='300px'>
+                                        <MenuSectionHeader dense={true} label='Schools from same district' />
+
+                                        {data.comparisonSchools.map((school, index) =>
+                                            <MenuItem key={index} label={school.name} onClick={() => undefined}></MenuItem> 
+                                        )}
+                                    </FlyoutMenu>
+                                }>Compare with</DropdownButton>
+                            </DataTableCell>
+                            <DataTableCell staticStyle>
                                 <Tag neutral>Neutral</Tag>
                             </DataTableCell>
                         </DataTableRow>
@@ -242,6 +261,8 @@ function DashboardContent({ eventsData }) {
                     </ModalActions>
                 </Modal>
             )}
+
+
 
             <Pagination
                 page={currentPage}
