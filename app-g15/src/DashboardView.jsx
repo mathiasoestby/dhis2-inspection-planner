@@ -18,6 +18,7 @@ import {
     ModalContent,
     ModalActions,
     ButtonStrip,
+    Pagination,
 } from '@dhis2/ui'
 
 // All school inspections:
@@ -29,12 +30,16 @@ import {
 // Data field values:
 // https://research.im.dhis2.org/in5320g15/api/dataElements/DATAELEMENTID
 
+const PAGE_SIZE = 10;
+const PAGE_SIZES = ['5', '10', '15', '20', '25', '30', '35', '40', '45', '50'];
+
 const eventQuery = {
     events: {
         resource: 'tracker/events',
         params: {
             program: 'UxK2o06ScIe', // program id for school inspections
             fields: 'status,orgUnit,occurredAt,createdBy[username],updatedBy[username],dataValues[dataElement,value],notes',
+            pageSize: PAGE_SIZE,
         }
     }
 }
@@ -104,6 +109,9 @@ const Loading = () => (
 )
 
 function DashboardContent({ eventsData }) {
+    const [currentPage, setCurrentPage] = useState(1);
+    const [currentPageSize, setCurrentPageSize] = useState(5); 
+
     const [expandedRow, setExpandedRow] = useState(null);
     const [selectedInspection, setSelectedInspection] = useState(null);
     const [selectedName, setSelectedName] = useState("");
@@ -111,11 +119,12 @@ function DashboardContent({ eventsData }) {
     const handleOpen = (inspection, name) => {
         setSelectedInspection(inspection);
         setSelectedName(name);
-    }
+    };
+
     const handleClose = () => {
         setSelectedInspection(null);
         setSelectedName("");
-    }
+    };
 
     const orgUnitIDs = [... new Set(eventsData.events.events.map(event => event.orgUnit))];
     const dataElementIDs = [... new Set(eventsData.events.events.flatMap(event => 
@@ -129,6 +138,21 @@ function DashboardContent({ eventsData }) {
 
     let mergedData = mergeData(eventsData, data);
     console.log("MERGED DATA: ", mergedData);
+
+    const totalSchools = mergedData.length;
+    const pageCount = Math.ceil(totalSchools / currentPageSize);
+    const startIndex = (currentPage - 1) * currentPageSize;
+    const endIndex = startIndex + currentPageSize;
+    const schoolsOnCurrentPage = mergedData.slice(startIndex, endIndex);
+
+    const handlePageChange = (nextPage) => {
+        setCurrentPage(nextPage);
+    };
+
+    const handlePageSizeChange = (newPageSize) => {
+        setCurrentPageSize(parseInt(newPageSize));
+        setCurrentPage(1);
+    };
 
     return (
         <>
@@ -146,7 +170,7 @@ function DashboardContent({ eventsData }) {
                 </DataTableHead>
 
                 <DataTableBody>
-                    {mergedData.map((data, key) => (
+                    {schoolsOnCurrentPage.map((data, key) => (
                         <DataTableRow
                             key={key}
                             expanded={expandedRow === key}
@@ -218,6 +242,16 @@ function DashboardContent({ eventsData }) {
                     </ModalActions>
                 </Modal>
             )}
+
+            <Pagination
+                page={currentPage}
+                pageCount={pageCount}
+                pageSize={currentPageSize} 
+                total={totalSchools}
+                pageSizes={PAGE_SIZES}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+            />
         </>
     )
 }
