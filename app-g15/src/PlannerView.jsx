@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { use, useEffect, useState } from "react";
 import { useDataQuery } from "@dhis2/app-runtime";
 import { AlertBar, AlertStack, colors, IconError16, spacers } from "@dhis2/ui";
 import {
@@ -25,18 +25,13 @@ const PAGE_SIZE = 20;
 // Split queries for better partial loading / independent refetching
 const clusterQuery = {
     children: {
-        resource: "organisationUnits/Jj1IUjjPaWf/children", //Bp3y61WbHwn
-        params: ({ pageSize, page, search }) => ({
-            pageSize: pageSize,
-            page: page,
-            filter: search === "" ? "" : `name:ilike:${search}`,
+        resource: "organisationUnits/Bp3y61WbHwn/children", //Jj1IUjjPaWf
+        params: ({ pageSize, page, filter }) => ({
+            pageSize,
+            page,
+            filter,
             order: "name:asc",
-            fields: [
-                "name",
-                "id",
-                "geometry",
-                "parent[id, name]"
-            ],
+            fields: ["name", "id", "parent[id, name]"],
         }),
     },
 };
@@ -48,7 +43,7 @@ const inspectionsQuery = {
             orgUnitMode: "CHILDREN",
             orgUnit: "Jj1IUjjPaWf",
             program: "UxK2o06ScIe",
-            fields: "event,status,orgUnit,occurredAt",
+            fields: ["event", "status", "orgUnit", "occurredAt"],
             order: "occurredAt:desc",
             paging: false, // TODO: Implement paging
         },
@@ -56,10 +51,12 @@ const inspectionsQuery = {
 };
 
 export default function PlannerView({ onStartInspection }) {
-    const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("all");
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(PAGE_SIZE);
+    const [search, setSearch] = useState("");
+
+    const namefilter = search ? `name:ilike:${search}` : undefined;
 
     // Two separate queries so we can render organisation units even if events
     // are still loading or fail independently.
@@ -69,7 +66,10 @@ export default function PlannerView({ onStartInspection }) {
         data: clusterData,
         fetching: fetchingCluster,
         refetch: refetchCluster,
-    } = useDataQuery(clusterQuery, { variables: { pageSize: pageSize, page: page, search: ""} });
+    } = useDataQuery(clusterQuery, {
+        variables: { pageSize: pageSize, page: page, filter: namefilter },
+        onComplete: () => console.log("Cluster data queried"),
+    });
 
     const {
         loading: loadingInspections,
@@ -77,9 +77,23 @@ export default function PlannerView({ onStartInspection }) {
         data: inspectionsData,
         fetching: fetchingInspections,
         refetch: refetchInspections,
-    } = useDataQuery(inspectionsQuery);
+    } = useDataQuery(inspectionsQuery, {
+        onComplete: () => console.log("Inspections data queried"),
+    });
 
-    
+    useEffect(() => {
+        const t = setTimeout(
+            () =>
+                refetchCluster({
+                    pageSize: pageSize,
+                    page: page,
+                    filter: namefilter,
+                }),
+            150
+        ); // 300ms debounce
+        return () => clearTimeout(t);
+    }, [search]);
+
     if (loadingCluster && !fetchingCluster)
         return (
             <Box align="center" justify="center" height="80vh">
@@ -89,7 +103,7 @@ export default function PlannerView({ onStartInspection }) {
 
     if (errorCluster)
         return (
-            <NoticeBox title="Error loading school data">
+            <NoticeBox error title="Error loading school data">
                 Could not load school data: {errorCluster.message}
             </NoticeBox>
         );
@@ -125,8 +139,6 @@ export default function PlannerView({ onStartInspection }) {
         return "OK";
     };
 
-    console.log("Cluster data:", clusterData?.children?.organisationUnits);
-
     const children = clusterData?.children?.organisationUnits || [];
 
     const enriched = children.map((child) => {
@@ -150,8 +162,26 @@ export default function PlannerView({ onStartInspection }) {
     });
 
     // Paging
-    const totalPages = Math.ceil(enriched.length / pageSize);
-    const paginated = enriched.slice((page - 1) * pageSize, page * pageSize);
+    const handlePageChange = (next) => {
+        setPage(next);
+        refetchCluster({ pageSize: pageSize, page: next, filter: namefilter });
+    };
+
+    const handlePageSizeChange = (newSize) => {
+        setPageSize(newSize);
+        setPage(1);
+        refetchCluster({ pageSize: newSize, page: 1, filter: namefilter });
+    };
+
+    const totalPages = clusterData?.children?.pager?.pageCount || 1;
+    const totalElements = clusterData?.children?.pager?.total || 0;
+    const filtered = enriched.filter((school) => {
+        return school.status.toLowerCase() === filter || filter === "all";
+    });
+    if (filtered.length < pageSize * (page - 1)) {
+
+    }
+
 
     return (
         <Box
@@ -192,7 +222,6 @@ export default function PlannerView({ onStartInspection }) {
                         onChange={({ value }) => {
                             setSearch(value);
                             setPage(1);
-                            refetchCluster({ pageSize, page: 1, search: value });
                         }}
                         dense
                         width="260px"
@@ -200,7 +229,7 @@ export default function PlannerView({ onStartInspection }) {
                 </Box>
                 <Divider margin={`${spacers.dp16} 0`} />
                 <PlannerTable
-                    schools={paginated}
+                    schools={filtered}
                     onStartInspection={onStartInspection}
                     error={errorInspections}
                     fetchingInspections={fetchingInspections}
@@ -212,10 +241,10 @@ export default function PlannerView({ onStartInspection }) {
                         page={page}
                         pageCount={totalPages}
                         pageSize={pageSize}
-                        total={enriched.length}
-                        onPageChange={(next) => setPage(next)}
+                        total={totalElements}
+                        onPageChange={handlePageChange}
                         pageSizes={["5", "10", "20", "50"]}
-                        onPageSizeChange={(newSize) => setPageSize(newSize)}
+                        onPageSizeChange={handlePageSizeChange}
                     />
                 </Box>
             </Card>
@@ -230,16 +259,22 @@ export default function PlannerView({ onStartInspection }) {
                         },
                     ]}
                 >
-                    Could not get inspection data:{" "}
-                    {errorInspections?.message || "Unknown error"}
+                    {`Could not get inspection data: ${
+                        errorInspections?.message || "Unknown error"
+                    }`}
                 </AlertBar>
             </AlertStack>
         </Box>
     );
 }
 
-function PlannerTable({ schools, onStartInspection, error, fetchingInspections, fetchingCluster }) {
-
+function PlannerTable({
+    schools,
+    onStartInspection,
+    error,
+    fetchingInspections,
+    fetchingCluster,
+}) {
     return (
         <DataTable>
             <DataTableHead>
@@ -268,7 +303,9 @@ function PlannerTable({ schools, onStartInspection, error, fetchingInspections, 
                     <DataTableRow key={school.id}>
                         <DataTableCell>{school.name}</DataTableCell>
                         <DataTableCell>{school.parent}</DataTableCell>
-                        <DataTableCell error={school.lastInspection === "Not inspected"}>
+                        <DataTableCell
+                            error={school.lastInspection === "Not inspected"}
+                        >
                             {school.lastInspection}
                         </DataTableCell>
                         <DataTableCell>
