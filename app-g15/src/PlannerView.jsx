@@ -85,7 +85,6 @@ export default function PlannerView({ inspections = [], onStartInspection }) {
     // Paging
     const totalPages = Math.ceil(filtered.length / pageSize)
     const paginated = filtered.slice((page - 1) * pageSize, page * pageSize)
-
     return (
         <Box
             padding="24px"
@@ -175,7 +174,7 @@ export default function PlannerView({ inspections = [], onStartInspection }) {
                                     <Button
                                         small
                                         primary
-                                        onClick={() => onStartInspection(school)}
+                                        onClick={() => {console.log("ajsdjsd", school);onStartInspection(school)}}
                                     >
                                         Start inspection
                                     </Button>
