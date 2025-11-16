@@ -34,7 +34,6 @@ import {
 // Data field values:
 // https://research.im.dhis2.org/in5320g15/api/dataElements/DATAELEMENTID
 
-const PAGE_SIZE = 10;
 const PAGE_SIZES = ['5', '10', '15', '20', '25', '30', '35', '40', '45', '50'];
 
 const eventQuery = {
@@ -43,7 +42,6 @@ const eventQuery = {
         params: {
             program: 'UxK2o06ScIe', // program id for school inspections
             fields: 'status,orgUnit,occurredAt,createdBy[username],updatedBy[username],dataValues[dataElement,value],notes',
-            pageSize: PAGE_SIZE,
         }
     }
 }
@@ -117,7 +115,7 @@ const Loading = () => (
 
 function DashboardContent({ eventsData }) {
     const [currentPage, setCurrentPage] = useState(1);
-    const [currentPageSize, setCurrentPageSize] = useState(5); 
+    const [currentPageSize, setCurrentPageSize] = useState(10); 
 
     const [expandedRow, setExpandedRow] = useState(null);
     const [selectedInspection, setSelectedInspection] = useState(null);
