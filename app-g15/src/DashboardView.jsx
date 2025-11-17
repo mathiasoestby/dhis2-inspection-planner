@@ -97,7 +97,9 @@ const mergeData = (eventsData, metaData) => {
                 }))
                 .filter(school => 
                     school.orgId !== org.id && 
-                    school.programs.some(program => program.id === 'UxK2o06ScIe')
+                    school.programs.some(program => program.id === 'UxK2o06ScIe') &&
+                    // Filter out schools that doesnt have an inspection done:
+                    school.inspections.length > 0
                 ),
             inspections: matchedEvents.map(event => ({
                 occurredAt: event.occurredAt,
