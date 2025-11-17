@@ -24,6 +24,7 @@ import {
     MenuItem,
     MenuSectionHeader,
     Label,
+    Card,
 } from '@dhis2/ui'
 
 // All school inspections:
@@ -208,7 +209,76 @@ const Loading = () => (
     </Box>
 );
 
+const compare = (first, second, handleCloseComp) => {
+    const comparisonData = first.inspections[0].elements.map(firstElement => {
+        const secondElement = second.inspections[0].elements.find(element =>
+            element.dataName === firstElement.dataName
+        );
 
+        // Some inspections doesnt have values assigned for some data elements:
+        const firstValue = parseInt(firstElement.dataValue) || 0;
+        const secondValue = secondElement ? (parseInt(secondElement.dataValue) || 0) : 0;
+
+        return {
+            dataName: firstElement.dataName, // dataname is same for both
+            firstValue: firstValue,
+            secondValue: secondValue,
+            difference: firstValue - secondValue,
+            percentDifference: firstValue !== 0 ? ((secondValue - firstValue) / firstValue * 100).toFixed(1) : 'N/A'
+        }
+    });
+
+    return (
+        <Modal onClose={handleCloseComp}>
+            <ModalTitle>Comparison</ModalTitle>
+
+            <ModalContent>
+                <Box>
+                    <h3>{first.name} - {second.name}</h3>
+                    {comparisonData.map((data, index) => (
+                        <Box key={index} style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            marginBottom: '8px',
+                        }}>
+                            <p style={{
+                                flex: 1,
+                                textAlign: 'center',
+                                margin: '0 16px',
+                            }}>{data.dataName}</p>
+
+                            {data.firstValue > data.secondValue && 
+                            <Box style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                                <Tag positive>{data.firstValue}</Tag>
+                                <Tag negative>{data.secondValue}</Tag>
+                            </Box>
+                            }    
+
+                            {data.firstValue < data.secondValue && 
+                            <>
+                                <Tag negative>{data.firstValue}</Tag>
+                                <Tag positive>{data.secondValue}</Tag>
+                            </>
+                            }    
+                            {data.firstValue === data.secondValue && 
+                            <>
+                                <Tag neutral>{data.firstValue}</Tag>
+                                <Tag neutral>{data.secondValue}</Tag>
+                            </>
+                            }
+                        </Box>
+                    ))}
+                </Box>
+            </ModalContent>
+            <ModalActions>
+                <ButtonStrip>
+                    <Button onClick={handleCloseComp}>Close</Button>
+                </ButtonStrip>
+            </ModalActions>
+        </Modal>
+    )
+};
 
 function DashboardContent({ eventsData }) {
     const [selectedSchool, setSelectedSchool] = useState(null);
@@ -340,39 +410,7 @@ function DashboardContent({ eventsData }) {
                 </DataTableBody>
             </DataTable>
 
-            {selectedSchool && selectedComp && (
-               <Modal onClose={handleCloseComp}>
-                    <ModalTitle>Comparison</ModalTitle>
-
-                    <ModalContent>
-                        <div style={{ display: 'flex', gap: '16px' }}>
-                            <Box style={{ flex: 1 }}>
-                                <h3>{selectedSchool.name}</h3>
-                                {selectedSchool.inspections[0].elements.map((value, index) =>
-                                    <Box key={index}>
-                                        {/* <p>{value.dataName}</p> */}
-                                        <InputField staticStyle value={value.dataValue} readOnly />
-                                    </Box>
-                                )}
-                            </Box>
-                            <Box style={{ flex: 1 }}>
-                                <h3>{selectedComp.name}</h3>
-                                {selectedComp.inspections[0].elements.map((value, index) =>
-                                    <Box key={index}>
-                                        {/* <p>{value.dataName}</p> */}
-                                        <InputField staticStyle value={value.dataValue} readOnly />
-                                    </Box>
-                                )}
-                            </Box>
-                        </div>
-                    </ModalContent>
-                    <ModalActions>
-                        <ButtonStrip>
-                            <Button onClick={handleCloseComp}>Close</Button>
-                        </ButtonStrip>
-                    </ModalActions>
-               </Modal>
-            )}
+            {selectedSchool && selectedComp && compare(selectedSchool, selectedComp, handleCloseComp)}
             
             {selectedInspection && (
                 <Modal onClose={handleClose}>
