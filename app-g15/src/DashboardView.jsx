@@ -64,6 +64,80 @@ const metaDataQuery = {
     },
 }
 
+const getPerformanceIndicators = (inspectionElements) => {
+    let seatCount = 0;
+    let learnerCount = 0;
+    let textbookCount = 0;
+    let classroomCount = 0;
+    let teacherCount = 0;
+    let toiletCount = 0;
+
+    inspectionElements.forEach(element => { 
+        if (element.dataName === 'Lower Secondary Certified Teachers' ||
+            element.dataName === 'Primary Certified Teachers' ||
+            element.dataName === 'Tertiary Certified Teachers' ||
+            element.dataName === 'Upper Secondary Certified Teachers'
+        ) {
+            teacherCount += parseInt(element.dataValue);
+        }
+
+        if (element.dataName === 'Toilet for boys' ||
+            element.dataName === 'Toilet for girls'
+        ) {
+            toiletCount += parseInt(element.dataValue);
+        }
+
+        if (element.dataName === 'Amount of Maths Textbooks' ||
+            element.dataName === 'Amount of Science Textbooks' ||
+            element.dataName === 'CHK English Textbooks' ||
+            element.dataName === 'Amount of Integrated Science Textbooks' ||
+            element.dataName === 'Amount of SES Textbooks'
+        ) {
+            textbookCount += parseInt(element.dataValue);
+        }
+
+        if (element.dataName === 'Total number of classrooms') {
+            classroomCount += parseInt(element.dataValue);
+        }
+
+        if (element.dataName === 'Actual amount of searts') {
+            seatCount += parseInt(element.dataValue);
+        }
+
+        if (element.dataName === 'Learners') {
+            learnerCount += parseInt(element.dataValue);
+        }
+
+    });
+
+    return [
+        {
+            dataName: 'Learners',
+            dataValue: learnerCount,
+        },
+        {
+            dataName: 'Seats',
+            dataValue: seatCount,
+        },
+        {
+            dataName: 'Textbooks across all levels and subjects',
+            dataValue: textbookCount,
+        },
+        {
+            dataName: 'Classrooms',
+            dataValue: classroomCount,
+        },
+        {
+            dataName: 'Teachers across all levels',
+            dataValue: teacherCount,
+        },
+        {
+            dataName: 'Toilets',
+            dataValue: toiletCount,
+        }
+    ];
+};
+
 // Help-function for finding inspection of compared school:
 const inspectionsForGivenOrg = (eventsData, orgUnitId) => {
     return eventsData.events.events.filter(event =>
@@ -103,6 +177,8 @@ const mergeData = (eventsData, metaData) => {
             event.orgUnit === org.id
         );
 
+        let inspections = transformInspection(matchedEvents, metaData);
+
         return {
             name: org.displayName,
             orgId: org.id,
@@ -119,7 +195,7 @@ const mergeData = (eventsData, metaData) => {
                     // Filter out schools that doesnt have an inspection done:
                     school.inspections.length > 0
                 ),
-            inspections: transformInspection(matchedEvents, metaData)
+            inspections: inspections,
         };
     });
 };
@@ -130,7 +206,9 @@ const Loading = () => (
             <CircularLoader />
         </CenteredContent>
     </Box>
-)
+);
+
+
 
 function DashboardContent({ eventsData }) {
     const [selectedSchool, setSelectedSchool] = useState(null);
@@ -216,7 +294,7 @@ function DashboardContent({ eventsData }) {
                                     <DataTableHead>
                                         <DataTableRow key={key}>
                                             <DataTableColumnHeader>Done by</DataTableColumnHeader>
-                                            <DataTableColumnHeader>Occurance</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Inspection date</DataTableColumnHeader>
                                             <DataTableColumnHeader>Status</DataTableColumnHeader>
                                             <DataTableColumnHeader>Action</DataTableColumnHeader>
                                         </DataTableRow>
@@ -267,24 +345,26 @@ function DashboardContent({ eventsData }) {
                     <ModalTitle>Comparison</ModalTitle>
 
                     <ModalContent>
-                        <Box>
-                            <h3>{selectedSchool.name}</h3>
-                            {selectedSchool.inspections[0].elements.map((value, index) =>
-                                <Box key={index}>
-                                    <p>{value.dataName}</p>
-                                    <InputField staticStyle value={value.dataValue} readOnly />
-                                </Box>
-                            )}
-                        </Box>
-                        <Box>
-                            <h3>{selectedComp.name}</h3>
-                            {selectedComp.inspections[0].elements.map((value, index) =>
-                                <Box key={index}>
-                                    <p>{value.dataName}</p>
-                                    <InputField staticStyle value={value.dataValue} readOnly />
-                                </Box>
-                            )}
-                        </Box>
+                        <div style={{ display: 'flex', gap: '16px' }}>
+                            <Box style={{ flex: 1 }}>
+                                <h3>{selectedSchool.name}</h3>
+                                {selectedSchool.inspections[0].elements.map((value, index) =>
+                                    <Box key={index}>
+                                        {/* <p>{value.dataName}</p> */}
+                                        <InputField staticStyle value={value.dataValue} readOnly />
+                                    </Box>
+                                )}
+                            </Box>
+                            <Box style={{ flex: 1 }}>
+                                <h3>{selectedComp.name}</h3>
+                                {selectedComp.inspections[0].elements.map((value, index) =>
+                                    <Box key={index}>
+                                        {/* <p>{value.dataName}</p> */}
+                                        <InputField staticStyle value={value.dataValue} readOnly />
+                                    </Box>
+                                )}
+                            </Box>
+                        </div>
                     </ModalContent>
                     <ModalActions>
                         <ButtonStrip>
