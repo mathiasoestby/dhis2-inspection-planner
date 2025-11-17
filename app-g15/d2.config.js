@@ -5,7 +5,7 @@ const config = {
     entryPoints: {
         app: './src/App.jsx',
     },
-
+    proxy: true,
     direction: 'auto',
 }
 
