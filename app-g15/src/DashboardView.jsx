@@ -1,234 +1,266 @@
-import React, { useState } from "react"
+import { useDataQuery } from '@dhis2/app-runtime'
+import { useState } from 'react'
 import {
-    Card,
-    Box,
     DataTable,
     DataTableHead,
     DataTableRow,
     DataTableColumnHeader,
     DataTableBody,
     DataTableCell,
-    Button,
     Tag,
+    Box,
+    CenteredContent,
+    CircularLoader,
+    InputField,
+    Button,
     Modal,
     ModalTitle,
     ModalContent,
     ModalActions,
-} from "@dhis2/ui"
+    ButtonStrip,
+    Pagination,
+} from '@dhis2/ui'
 
-export default function DashboardView({ inspections }) {
-    const [selectedReport, setSelectedReport] = useState(null)
-    const handleClose = () => setSelectedReport(null)
+// All school inspections:
+// https://research.im.dhis2.org/in5320g15/api/tracker/events.json?program=UxK2o06ScIe
 
-    const getStatus = (ratios) => {
-        if (!ratios) return "Unknown"
-        const ok =
-            ratios.seatPerLearner >= 1 &&
-            ratios.textbookPerLearner >= 1 &&
-            ratios.learnersPerTeacher < 45 &&
-            ratios.learnersPerClassroom < 53 &&
-            ratios.learnersPerToilet < 25
-        return ok ? "OK" : "Needs attention"
+// School inspection values for a given org unit:
+// https://research.im.dhis2.org/in5320g15/api/tracker/events.json?program=UxK2o06ScIe&orgUnit=dsNcRCZo2aV
+
+// Data field values:
+// https://research.im.dhis2.org/in5320g15/api/dataElements/DATAELEMENTID
+
+const PAGE_SIZE = 10;
+const PAGE_SIZES = ['5', '10', '15', '20', '25', '30', '35', '40', '45', '50'];
+
+const eventQuery = {
+    events: {
+        resource: 'tracker/events',
+        params: {
+            program: 'UxK2o06ScIe', // program id for school inspections
+            fields: 'status,orgUnit,occurredAt,createdBy[username],updatedBy[username],dataValues[dataElement,value],notes',
+            pageSize: PAGE_SIZE,
+        }
     }
+}
 
-    if (!inspections?.length) {
-        return (
-            <Card>
-                <Box padding="32px">
-                    <h3>Inspection Dashboard</h3>
-                    <p>No inspections yet. Conduct an inspection to view reports here.</p>
-                </Box>
-            </Card>
-        )
-    }
+const metaDataQuery = {
+    organisationUnits: {
+        resource: 'organisationUnits',
+        params: ({ orgUnitIDs }) => ({
+            filter: `id:in:[${orgUnitIDs.join(',')}]`,
+            fields: 'id,displayName'
+        })
+    },
+    dataElements: {
+        resource: 'dataElements',
+        params: ({ dataElementIDs }) =>  ({
+            filter: `id:in:[${dataElementIDs.join(',')}]`,
+            fields: 'id,formName',
+        })
+    },
+}
+
+
+const mergeData = (eventsData, metaData) => {
+    // A set of organisation unit IDs that appears in the school inspections done:
+    const orgs = new Set(eventsData.events.events.map(event => event.orgUnit));
+
+    // Filter out org-objects which doesnt appear to have a school inspection:
+    const orgsWithEvent = metaData.organisationUnits.organisationUnits.filter(org => orgs.has(org.id));
+
+    return orgsWithEvent.map(org => {
+        let matchedEvents = eventsData.events.events.filter(event => 
+            event.orgUnit === org.id
+        );
+
+        return {
+            name: org.displayName,
+            orgId: org.id,
+            inspections: matchedEvents.map(event => ({
+                occurredAt: event.occurredAt,
+                createdBy: event.createdBy,
+                updatedBy: event.updatedBy,
+                status: event.status,
+                notes: event.notes.map(note => {
+                    return note.value
+                }),
+                elements: event.dataValues.map(value => { 
+                    // Find the name for the dataElement:
+                    const element = metaData.dataElements.dataElements.find(element =>
+                        element.id === value.dataElement
+                    );
+                    return {
+                        dataName: element.formName,
+                        dataValue: value.value
+                    }
+                })
+            }) 
+        )}
+    })
+}
+
+const Loading = () => (
+    <Box>
+        <CenteredContent>
+            <CircularLoader />
+        </CenteredContent>
+    </Box>
+)
+
+function DashboardContent({ eventsData }) {
+    const [currentPage, setCurrentPage] = useState(1);
+    const [currentPageSize, setCurrentPageSize] = useState(5); 
+
+    const [expandedRow, setExpandedRow] = useState(null);
+    const [selectedInspection, setSelectedInspection] = useState(null);
+    const [selectedName, setSelectedName] = useState("");
+
+    const handleOpen = (inspection, name) => {
+        setSelectedInspection(inspection);
+        setSelectedName(name);
+    };
+
+    const handleClose = () => {
+        setSelectedInspection(null);
+        setSelectedName("");
+    };
+
+    const orgUnitIDs = [... new Set(eventsData.events.events.map(event => event.orgUnit))];
+    const dataElementIDs = [... new Set(eventsData.events.events.flatMap(event => 
+        event.dataValues.map(dataValue => dataValue.dataElement)
+    ))];
+
+    const { loading, error, data } = useDataQuery(metaDataQuery, { variables: { orgUnitIDs, dataElementIDs } });
+
+    if (loading) return Loading();
+    if (error) return <p>Error: {error.message}</p>
+
+    let mergedData = mergeData(eventsData, data);
+    console.log("MERGED DATA: ", mergedData);
+
+    const totalSchools = mergedData.length;
+    const pageCount = Math.ceil(totalSchools / currentPageSize);
+    const startIndex = (currentPage - 1) * currentPageSize;
+    const endIndex = startIndex + currentPageSize;
+    const schoolsOnCurrentPage = mergedData.slice(startIndex, endIndex);
+
+    const handlePageChange = (nextPage) => {
+        setCurrentPage(nextPage);
+    };
+
+    const handlePageSizeChange = (newPageSize) => {
+        setCurrentPageSize(parseInt(newPageSize));
+        setCurrentPage(1);
+    };
 
     return (
         <>
-            <Card>
-                <Box padding="32px">
-                    <h3 style={{ marginBottom: "16px" }}>Inspection Dashboard</h3>
+            <h1>Dashboard</h1> 
 
-                    <DataTable>
-                        <DataTableHead>
-                            <DataTableRow>
-                                <DataTableColumnHeader>School</DataTableColumnHeader>
-                                <DataTableColumnHeader>Report date</DataTableColumnHeader>
-                                <DataTableColumnHeader>Status</DataTableColumnHeader>
-                                <DataTableColumnHeader>Action</DataTableColumnHeader>
-                            </DataTableRow>
-                        </DataTableHead>
+             <DataTable>
+                <DataTableHead>
+                    <DataTableRow>
+                        <DataTableColumnHeader></DataTableColumnHeader>
+                        <DataTableColumnHeader>School</DataTableColumnHeader>
+                        <DataTableColumnHeader>Latest</DataTableColumnHeader>
+                        <DataTableColumnHeader>Number of inspections</DataTableColumnHeader>
+                        <DataTableColumnHeader>Status</DataTableColumnHeader>
+                    </DataTableRow>
+                </DataTableHead>
 
-                        <DataTableBody>
-                            {inspections.map((insp, i) => {
-                                const status = getStatus(insp.ratios)
-                                return (
-                                    <DataTableRow key={i}>
-                                        <DataTableCell>{insp.school}</DataTableCell>
-                                        <DataTableCell>
-                                            {insp.reportDate || "—"}
-                                        </DataTableCell>
-                                        <DataTableCell>
-                                            {status === "OK" && <Tag positive>OK</Tag>}
-                                            {status === "Needs attention" && (
-                                                <Tag negative>Needs attention</Tag>
-                                            )}
-                                            {status === "Unknown" && (
-                                                <Tag neutral>Unknown</Tag>
-                                            )}
-                                        </DataTableCell>
-                                        <DataTableCell>
-                                            <Button small onClick={() => setSelectedReport(insp)}>
-                                                View Report
-                                            </Button>
-                                        </DataTableCell>
-                                    </DataTableRow>
-                                )
-                            })}
-                        </DataTableBody>
-                    </DataTable>
-                </Box>
-            </Card>
+                <DataTableBody>
+                    {schoolsOnCurrentPage.map((data, key) => (
+                        <DataTableRow
+                            key={key}
+                            expanded={expandedRow === key}
+                            onExpandToggle={() => setExpandedRow(expandedRow === key ? null : key)}
+                            expandableContent={
+                                <DataTable>
+                                    <DataTableHead>
+                                        <DataTableRow key={key}>
+                                            <DataTableColumnHeader>Done by</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Occurance</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Status</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Action</DataTableColumnHeader>
+                                        </DataTableRow>
+                                    </DataTableHead>
 
-            {selectedReport && (
-                <InspectionModal report={selectedReport} onClose={handleClose} />
+                                    <DataTableBody>
+                                        {data.inspections.map((inspection, key) => 
+                                            <DataTableRow key={key}>
+                                                <DataTableCell staticStyle>{inspection.createdBy.username}</DataTableCell>
+                                                <DataTableCell staticStyle>{inspection.occurredAt.split('T')[0]}</DataTableCell>
+                                                <DataTableCell staticStyle>{inspection.status}</DataTableCell>
+                                                <DataTableCell staticStyle>
+                                                    <Button small onClick={() => handleOpen(inspection, data.name)}>View</Button>
+                                                </DataTableCell>
+                                            </DataTableRow>
+                                        )}
+                                    </DataTableBody>
+                                </DataTable>
+                            }
+                        >
+                            <DataTableCell staticStyle>{data.name}</DataTableCell>
+                            <DataTableCell staticStyle>{data.inspections[0].occurredAt.split('T')[0]}</DataTableCell>
+                            <DataTableCell staticStyle>{data.inspections.length}</DataTableCell>
+                            <DataTableCell staticStyle>
+                                <Tag neutral>Neutral</Tag>
+                            </DataTableCell>
+                        </DataTableRow>
+                    ))}
+                </DataTableBody>
+            </DataTable>
+            
+            {selectedInspection && (
+                <Modal onClose={handleClose}>
+                    <ModalTitle>Inspection - {selectedName}</ModalTitle>
+
+                    <ModalContent>
+                        {selectedInspection.elements.map((element, key) => 
+                            <Box key={key}>
+                                <p>{element.dataName}</p>
+                                <InputField staticStyle value={element.dataValue} readOnly />
+                            </Box>
+                        )}
+
+                        <h3>Notes</h3>
+
+                        {selectedInspection.notes && selectedInspection.notes.length > 0 ? (
+                            selectedInspection.notes.map((note, key) => 
+                                <Box key={key}>
+                                    <InputField staticStyle value={note} readOnly />
+                                </Box>
+                            )) : (<p>No notes available.</p>)
+                        }
+                    </ModalContent>
+
+                    <ModalActions>
+                        <ButtonStrip end>
+                            <Button onClick={handleClose}>Close</Button>
+                        </ButtonStrip>
+                    </ModalActions>
+                </Modal>
             )}
+
+            <Pagination
+                page={currentPage}
+                pageCount={pageCount}
+                pageSize={currentPageSize} 
+                total={totalSchools}
+                pageSizes={PAGE_SIZES}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+            />
         </>
     )
 }
 
-/* ------------------------- MODAL COMPONENT ------------------------- */
+export default function DashboardView() {
+    const { loading, error, data } = useDataQuery(eventQuery);
 
-function InspectionModal({ report, onClose }) {
-    const { school, reportDate, data, ratios } = report || {}
+    if (loading) return Loading();
+    if (error) return <p>Error: {error.message}</p>;
 
-    // Beregn oppfyllelse
-    const ok = {
-        seatPerLearner: ratios?.seatPerLearner >= 1,
-        textbookPerLearner: ratios?.textbookPerLearner >= 1,
-        learnersPerTeacher: ratios?.learnersPerTeacher < 45,
-        learnersPerClassroom: ratios?.learnersPerClassroom < 53,
-        learnersPerToilet: ratios?.learnersPerToilet < 25
-    }
-
-    const overallOK = Object.values(ok).every(Boolean)
-
-    // Dynamiske anbefalinger
-    const recommendations = []
-    if (!ok.seatPerLearner)
-        recommendations.push("Increase available seats or reduce class sizes.")
-    if (!ok.textbookPerLearner)
-        recommendations.push("Provide more textbooks to reach 1 per learner.")
-    if (!ok.learnersPerTeacher)
-        recommendations.push("Recruit or reassign teachers (<45 learners per teacher).")
-    if (!ok.learnersPerClassroom)
-        recommendations.push("Add or renovate classrooms (<53 learners per classroom).")
-    if (!ok.learnersPerToilet)
-        recommendations.push("Increase sanitation facilities (<25 learners per toilet).")
-    if (!recommendations.length)
-        recommendations.push("All standards are met or exceeded. Keep up the good work!")
-
-    return (
-        <Modal large onClose={onClose}>
-            <ModalTitle>{school} – Inspection Summary</ModalTitle>
-
-            <ModalContent>
-                <Box padding="24px" style={{ maxWidth: "800px" }}>
-                    <p style={{ color: "#666" }}>
-                        Inspection date: {reportDate || "—"}
-                    </p>
-
-                    <Box marginBottom="16px">
-                        <strong>Overall status: </strong>
-                        {overallOK ? (
-                            <Tag positive>Meets standards</Tag>
-                        ) : (
-                            <Tag negative>Improvement needed</Tag>
-                        )}
-                    </Box>
-
-                    <Box
-                        display="grid"
-                        style={{
-                            gridTemplateColumns: "1fr 1fr",
-                            gap: 24,
-                        }}
-                    >
-                        <Box>
-                            <h5>Calculated ratios</h5>
-                            <RatioRow
-                                label="Seats per learner"
-                                value={ratios?.seatPerLearner?.toFixed?.(2)}
-                                good={ok.seatPerLearner}
-                                standard="≥ 1"
-                            />
-                            <RatioRow
-                                label="Textbooks per learner"
-                                value={ratios?.textbookPerLearner?.toFixed?.(2)}
-                                good={ok.textbookPerLearner}
-                                standard="≥ 1"
-                            />
-                            <RatioRow
-                                label="Learners per teacher"
-                                value={ratios?.learnersPerTeacher?.toFixed?.(1)}
-                                good={ok.learnersPerTeacher}
-                                standard="< 45"
-                            />
-                            <RatioRow
-                                label="Learners per classroom"
-                                value={ratios?.learnersPerClassroom?.toFixed?.(1)}
-                                good={ok.learnersPerClassroom}
-                                standard="< 53"
-                            />
-                            <RatioRow
-                                label="Learners per toilet"
-                                value={ratios?.learnersPerToilet?.toFixed?.(1)}
-                                good={ok.learnersPerToilet}
-                                standard="< 25"
-                            />
-                        </Box>
-                    </Box>
-
-                    <Box marginTop="32px">
-                        <h5>Recommendations</h5>
-                        <ul>
-                            {recommendations.map((r, i) => (
-                                <li key={i}>{r}</li>
-                            ))}
-                        </ul>
-                    </Box>
-                </Box>
-            </ModalContent>
-
-            <ModalActions>
-                <Button secondary onClick={onClose}>
-                    Close
-                </Button>
-            </ModalActions>
-        </Modal>
-    )
-}
-
-/* ------------------------- HELPER COMPONENTS ------------------------- */
-
-function ValueRow({ label, value }) {
-    return (
-        <Box display="flex" justify="space-between" padding="2px 0">
-            <span>{label}</span>
-            <Tag>{value ?? "—"}</Tag>
-        </Box>
-    )
-}
-
-function RatioRow({ label, value, good, standard }) {
-    return (
-        <Box display="flex" justify="space-between" align="center" padding="3px 0">
-            <span>
-                {label}{" "}
-                <small style={{ color: "#777" }}>({standard})</small>
-            </span>
-            <Tag positive={good} negative={!good && value != null}>
-                {value ?? "—"}
-            </Tag>
-        </Box>
-    )
+    return <DashboardContent eventsData={data} />;
 }
