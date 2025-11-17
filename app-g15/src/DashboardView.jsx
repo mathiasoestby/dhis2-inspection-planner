@@ -23,6 +23,7 @@ import {
     FlyoutMenu,
     MenuItem,
     MenuSectionHeader,
+    Label,
 } from '@dhis2/ui'
 
 // All school inspections:
@@ -51,7 +52,7 @@ const metaDataQuery = {
         resource: 'organisationUnits',
         params: ({ orgUnitIDs }) => ({
             filter: `id:in:[${orgUnitIDs.join(',')}]`,
-            fields: 'id,displayName,parent[children[id,displayName]]'
+            fields: 'id,displayName,parent[children[id,displayName,programs]]'
         })
     },
     dataElements: {
@@ -78,10 +79,17 @@ const mergeData = (eventsData, metaData) => {
         return {
             name: org.displayName,
             orgId: org.id,
-            comparisonSchools: org.parent.children.map(child => ({
-                name: child.displayName,
-                orgId: child.id
-            })),
+            comparisonSchools: org.parent.children
+                .map(child => ({
+                    name: child.displayName,
+                    orgId: child.id,
+                    inspections: matchedEvents,
+                    programs: child.programs,
+                }))
+                .filter(school => 
+                    school.orgId !== org.id && 
+                    school.programs.some(program => program.id === 'UxK2o06ScIe')
+                ),
             inspections: matchedEvents.map(event => ({
                 occurredAt: event.occurredAt,
                 createdBy: event.createdBy,
@@ -167,7 +175,6 @@ function DashboardContent({ eventsData }) {
         setCurrentPage(1);
     };
 
-
     return (
         <>
             <h1>Dashboard</h1> 
@@ -224,8 +231,11 @@ function DashboardContent({ eventsData }) {
                                     <FlyoutMenu maxHeight='300px'>
                                         <MenuSectionHeader dense={true} label='Schools from same district' />
 
-                                        {data.comparisonSchools.map((school, index) =>
-                                            <MenuItem key={index} label={school.name} onClick={() => handleOpenComp(school)}></MenuItem> 
+                                        {data.comparisonSchools.length > 0 ? (
+                                        data.comparisonSchools.map((school, index) =>
+                                            <MenuItem key={index} label={school.name} onClick={() => handleOpenComp(school)} /> 
+                                        )) : (
+                                            <MenuItem label='No schools available to compare with' />
                                         )}
                                     </FlyoutMenu>
                                 }>Compare with</DropdownButton>
@@ -242,7 +252,16 @@ function DashboardContent({ eventsData }) {
                <Modal onClose={handleCloseComp}>
                     <ModalTitle>{selectedComp.name}</ModalTitle>
 
-                    <ModalContent>WIP</ModalContent>
+                    <ModalContent>
+                        {selectedComp.inspections.map(event =>
+                        <>
+                            <h3>{event.orgUnit}</h3>
+                            {event.dataValues.map(data =>
+                                <p>{data.value}</p>
+                            )}
+                        </>
+                        )}
+                    </ModalContent>
                     <ModalActions>
                         <ButtonStrip>
                             <Button onClick={handleCloseComp}>Close</Button>
