@@ -148,8 +148,8 @@ export function AppContent() {
         <Box padding="16px">
             {tabBar}
 
-            {active === ROUTES.PLANNER && (
-                <PlannerView inspections={inspections} onStartInspection={handleStartInspection} />
+            {active === "planner" && (
+                <PlannerView onStartInspection={handleStartInspection} />
             )}
 
             {active === ROUTES.FORM && selectedSchool && (
