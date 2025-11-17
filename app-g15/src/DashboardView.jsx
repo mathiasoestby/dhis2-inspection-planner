@@ -64,21 +64,39 @@ const metaDataQuery = {
     },
 }
 
+// Help-function for finding inspection of compared school:
+const inspectionsForGivenOrg = (eventsData, orgUnitId) => {
+    return eventsData.events.events.filter(event =>
+        event.orgUnit === orgUnitId
+    );
+};
+
+// Help-function for transforming inspection event to values we want to retrieve:
+const transformInspection = (events, metaData) => {
+    return events.map(event => ({
+        occurredAt: event.occurredAt,
+        createdBy: event.createdBy,
+        updatedBy: event.updatedBy,
+        status: event.status,
+        notes: event.notes.map(note => note.value),
+        elements: event.dataValues.map(value => {
+            const element = metaData.dataElements.dataElements.find(element =>
+                element.id === value.dataElement
+            );
+            return {
+                dataName: element.formName,
+                dataValue: value.value
+            };
+        })
+    })) 
+};
+
 const mergeData = (eventsData, metaData) => {
     // A set of organisation unit IDs that appears in the school inspections done:
     const orgs = new Set(eventsData.events.events.map(event => event.orgUnit));
 
     // Filter out org-objects which doesnt appear to have a school inspection:
     const orgsWithEvent = metaData.organisationUnits.organisationUnits.filter(org => orgs.has(org.id));
-
-    // Help-function for finding inspection of compared school:
-    const inspectionsForGivenOrg = (orgUnitId) => {
-        return eventsData.events.events.filter(event =>
-            event.orgUnit === orgUnitId
-        );
-    };
-
-    console.log("COMPARISON INSPECTIONEVENT: ", inspectionsForGivenOrg('dsNcRCZo2aV'));
 
     return orgsWithEvent.map(org => {
         let matchedEvents = eventsData.events.events.filter(event => 
@@ -92,7 +110,7 @@ const mergeData = (eventsData, metaData) => {
                 .map(child => ({
                     name: child.displayName,
                     orgId: child.id,
-                    inspections: inspectionsForGivenOrg(child.id),
+                    inspections: transformInspection(inspectionsForGivenOrg(eventsData, child.id), metaData),
                     programs: child.programs,
                 }))
                 .filter(school => 
@@ -101,26 +119,8 @@ const mergeData = (eventsData, metaData) => {
                     // Filter out schools that doesnt have an inspection done:
                     school.inspections.length > 0
                 ),
-            inspections: matchedEvents.map(event => ({
-                occurredAt: event.occurredAt,
-                createdBy: event.createdBy,
-                updatedBy: event.updatedBy,
-                status: event.status,
-                notes: event.notes.map(note => {
-                    return note.value
-                }),
-                elements: event.dataValues.map(value => {
-                    // Find the name for the dataElement:
-                    const element = metaData.dataElements.dataElements.find(element =>
-                        element.id === value.dataElement
-                    );
-                    return {
-                        dataName: element.formName,
-                        dataValue: value.value
-                    };
-                })
-            })
-        )};
+            inspections: transformInspection(matchedEvents, metaData)
+        };
     });
 };
 
@@ -133,6 +133,7 @@ const Loading = () => (
 )
 
 function DashboardContent({ eventsData }) {
+    const [selectedSchool, setSelectedSchool] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [currentPageSize, setCurrentPageSize] = useState(10); 
 
@@ -151,10 +152,12 @@ function DashboardContent({ eventsData }) {
     };
 
     const [selectedComp, setSelectedComp] = useState(null);
-    const handleOpenComp = (school) => {
-        setSelectedComp(school);
+    const handleOpenComp = (school, compSchool) => {
+        setSelectedSchool(school);
+        setSelectedComp(compSchool);
     };
     const handleCloseComp = () => {
+        setSelectedSchool(null);
         setSelectedComp(null);
     };
 
@@ -244,7 +247,7 @@ function DashboardContent({ eventsData }) {
 
                                         {data.comparisonSchools.length > 0 ? (
                                         data.comparisonSchools.map((school, index) =>
-                                            <MenuItem key={index} label={school.name} onClick={() => handleOpenComp(school)} /> 
+                                            <MenuItem key={index} label={school.name} onClick={() => handleOpenComp(data, school)} /> 
                                         )) : (
                                             <MenuItem label='No schools available to compare with' />
                                         )}
@@ -259,22 +262,27 @@ function DashboardContent({ eventsData }) {
                 </DataTableBody>
             </DataTable>
 
-            {selectedComp && (
+            {selectedSchool && selectedComp && (
                <Modal onClose={handleCloseComp}>
                     <ModalTitle>Comparison</ModalTitle>
 
                     <ModalContent>
                         <Box>
+                            <h3>{selectedSchool.name}</h3>
+                            {selectedSchool.inspections[0].elements.map((value, index) =>
+                                <Box key={index}>
+                                    <p>{value.dataName}</p>
+                                    <InputField staticStyle value={value.dataValue} readOnly />
+                                </Box>
+                            )}
+                        </Box>
+                        <Box>
                             <h3>{selectedComp.name}</h3>
-                            {selectedComp.inspections.length > 0 ? (
-                                selectedComp.inspections[0].dataValues.map((value, index) =>
-                                    <Box key={index}>
-                                        <p>{value.dataElement}</p>
-                                        <InputField staticStyle value={value.value} readOnly />
-                                    </Box>
-                                )
-                            ) : (
-                                <p>No inspections available</p>
+                            {selectedComp.inspections[0].elements.map((value, index) =>
+                                <Box key={index}>
+                                    <p>{value.dataName}</p>
+                                    <InputField staticStyle value={value.dataValue} readOnly />
+                                </Box>
                             )}
                         </Box>
                     </ModalContent>
