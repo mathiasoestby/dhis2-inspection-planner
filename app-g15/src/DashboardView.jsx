@@ -71,6 +71,15 @@ const mergeData = (eventsData, metaData) => {
     // Filter out org-objects which doesnt appear to have a school inspection:
     const orgsWithEvent = metaData.organisationUnits.organisationUnits.filter(org => orgs.has(org.id));
 
+    // Help-function for finding inspection of compared school:
+    const inspectionsForGivenOrg = (orgUnitId) => {
+        return eventsData.events.events.filter(event =>
+            event.orgUnit === orgUnitId
+        );
+    };
+
+    console.log("COMPARISON INSPECTIONEVENT: ", inspectionsForGivenOrg('dsNcRCZo2aV'));
+
     return orgsWithEvent.map(org => {
         let matchedEvents = eventsData.events.events.filter(event => 
             event.orgUnit === org.id
@@ -83,7 +92,7 @@ const mergeData = (eventsData, metaData) => {
                 .map(child => ({
                     name: child.displayName,
                     orgId: child.id,
-                    inspections: matchedEvents,
+                    inspections: inspectionsForGivenOrg(child.id),
                     programs: child.programs,
                 }))
                 .filter(school => 
@@ -98,7 +107,7 @@ const mergeData = (eventsData, metaData) => {
                 notes: event.notes.map(note => {
                     return note.value
                 }),
-                elements: event.dataValues.map(value => { 
+                elements: event.dataValues.map(value => {
                     // Find the name for the dataElement:
                     const element = metaData.dataElements.dataElements.find(element =>
                         element.id === value.dataElement
@@ -106,12 +115,12 @@ const mergeData = (eventsData, metaData) => {
                     return {
                         dataName: element.formName,
                         dataValue: value.value
-                    }
+                    };
                 })
-            }) 
-        )}
-    })
-}
+            })
+        )};
+    });
+};
 
 const Loading = () => (
     <Box>
@@ -250,17 +259,22 @@ function DashboardContent({ eventsData }) {
 
             {selectedComp && (
                <Modal onClose={handleCloseComp}>
-                    <ModalTitle>{selectedComp.name}</ModalTitle>
+                    <ModalTitle>Comparison</ModalTitle>
 
                     <ModalContent>
-                        {selectedComp.inspections.map(event =>
-                        <>
-                            <h3>{event.orgUnit}</h3>
-                            {event.dataValues.map(data =>
-                                <p>{data.value}</p>
+                        <Box>
+                            <h3>{selectedComp.name}</h3>
+                            {selectedComp.inspections.length > 0 ? (
+                                selectedComp.inspections[0].dataValues.map((value, index) =>
+                                    <Box key={index}>
+                                        <p>{value.dataElement}</p>
+                                        <InputField staticStyle value={value.value} readOnly />
+                                    </Box>
+                                )
+                            ) : (
+                                <p>No inspections available</p>
                             )}
-                        </>
-                        )}
+                        </Box>
                     </ModalContent>
                     <ModalActions>
                         <ButtonStrip>
