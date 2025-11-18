@@ -361,23 +361,23 @@ function DashboardContent({ eventsData }) {
             )}
             <h3>Summary</h3>
             <Box>
-              <p>Numbers of toilets</p>
+              <p>Total numbers of toilets</p>
               <InputField staticStyle value={ratios.toilets} readOnly />
             </Box>
             <Box>
-              <p>Numbers of teachers</p>
+              <p>Total numbers of teachers</p>
               <InputField staticStyle value={ratios.teachers} readOnly />
             </Box>
             <Box>
-              <p>Numbers of textbooks</p>
+              <p>Total numbers of textbooks</p>
               <InputField staticStyle value={ratios.textbooks} readOnly />
             </Box>
             <Box>
-              <p>Numbers of learners</p>
+              <p>Total numbers of learners</p>
               <InputField staticStyle value={ratios.learners} readOnly />
             </Box>
             <Box>
-              <p>Numbers of seats</p>
+              <p>Total numbers of seats</p>
               <InputField staticStyle value={ratios.seats} readOnly />
             </Box>
             <Box>
