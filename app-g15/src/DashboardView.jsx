@@ -209,22 +209,18 @@ function DashboardContent({ eventsData }) {
   const handleOpen = (inspection, name) => {
     setSelectedInspection(inspection);
     setSelectedName(name);
-    //handleRatios(inspection.elements);
-    console.log(inspection.elements);
     handleRatios(inspection.elements);
   };
 
   const handleClose = () => {
     setSelectedInspection(null);
     setSelectedName("");
-
     setTeachers(0);
     setSeats(0);
     setLearners(0);
     setTextbooks(0);
     setToilets(0);
     setClassroom(0);
-    console.log("something closes");
   };
 
   const orgUnitIDs = [
