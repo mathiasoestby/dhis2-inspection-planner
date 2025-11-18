@@ -414,7 +414,7 @@ function DashboardContent({ eventsData }) {
               />
             </Box>
             <Box>
-              <p>learner-to-toilet ratio (minimum value = 25)</p>
+              <p>Learner-to-toilet ratio (minimum value = 25)</p>
               <InputField
                 staticStyle
                 value={ratios.learner_to_toilet}
