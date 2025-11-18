@@ -285,17 +285,32 @@ function DashboardContent({ eventsData }) {
     const [selectedInspection, setSelectedInspection] = useState(null);
     const [selectedName, setSelectedName] = useState("");
 
+    const [selectedComp, setSelectedComp] = useState(null);
+
+    const [teachers, setTeachers] = useState(0);
+    const [seats, setSeats] = useState(0);
+    const [learners, setLearners] = useState(0);
+    const [textbooks, setTextbooks] = useState(0);
+    const [toilets, setToilets] = useState(0);
+    const [classrooms, setClassroom] = useState(0);
+
     const handleOpen = (inspection, name) => {
         setSelectedInspection(inspection);
         setSelectedName(name);
+        handleRatios(inspection.elements);
     };
 
     const handleClose = () => {
         setSelectedInspection(null);
         setSelectedName("");
+        setTeachers(0);
+        setSeats(0);
+        setLearners(0);
+        setTextbooks(0);
+        setToilets(0);
+        setClassroom(0);
     };
 
-    const [selectedComp, setSelectedComp] = useState(null);
     const handleOpenComp = (school, compSchool) => {
         setSelectedSchool(school);
         setSelectedComp(compSchool);
@@ -304,6 +319,71 @@ function DashboardContent({ eventsData }) {
         setSelectedSchool(null);
         setSelectedComp(null);
     };
+
+    const handleRatios = (indicatorArray) => {
+        for (let i = 0; i < indicatorArray.length; i++) {
+        // total numbers of toilets
+        if (indicatorArray[i].dataName === "Toilet for boys") {
+            setToilets((toilets) => toilets + Number(indicatorArray[i].dataValue));
+        } else if (indicatorArray[i].dataName === "Toilet for girls") {
+            setToilets((toilets) => toilets + Number(indicatorArray[i].dataValue));
+        }
+        // total numbers of teachers
+        else if (indicatorArray[i].dataName === "Primary Certified Teachers") {
+            setTeachers(
+            (teachers) => teachers + Number(indicatorArray[i].dataValue)
+            );
+        } else if (
+            indicatorArray[i].dataName === "Upper Secondary Certified Teachers"
+        ) {
+            setTeachers(
+            (teachers) => teachers + Number(indicatorArray[i].dataValue)
+            );
+        } else if (indicatorArray[i].dataName === "Tertiary Certified Teachers") {
+            setTeachers(
+            (teachers) => teachers + Number(indicatorArray[i].dataValue)
+            );
+        }
+        // total numbers of seats
+        else if (indicatorArray[i].dataName === "Actual amount of searts") {
+            setSeats((seats) => seats + Number(indicatorArray[i].dataValue));
+        }
+        // total numbers of learners
+        else if (indicatorArray[i].dataName === "Learners") {
+            setLearners(
+            (learners) => learners + Number(indicatorArray[i].dataValue)
+            );
+        }
+        // total numbers of textbooks
+        else if (indicatorArray[i].dataName === "Amount of Maths Textbooks") {
+            setTextbooks(
+            (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
+            );
+        } else if (indicatorArray[i].dataName === "Amount of Science Textbooks") {
+            setTextbooks(
+            (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
+            );
+        } else if (indicatorArray[i].dataName === "CHK English Textbooks") {
+            setTextbooks(
+            (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
+            );
+        } else if (
+            indicatorArray[i].dataName === "Amount of Integrated Science Textbooks"
+        ) {
+            setTextbooks(
+            (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
+            );
+        } else if (indicatorArray[i].dataName === "Amount of SES Textbooks") {
+            setTextbooks(
+            (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
+            );
+            // total number of classroom (including both the clean and secure and the non clean and secure classrooms)
+        } else if (indicatorArray[i].dataName === "Total number of classrooms") {
+            setClassroom(
+            (classrooms) => classrooms + Number(indicatorArray[i].dataValue)
+            );
+        };
+    }};
 
     const orgUnitIDs = [... new Set(eventsData.events.events.map(event => event.orgUnit))];
     const dataElementIDs = [... new Set(eventsData.events.events.flatMap(event => 
@@ -331,6 +411,21 @@ function DashboardContent({ eventsData }) {
     const handlePageSizeChange = (newPageSize) => {
         setCurrentPageSize(parseInt(newPageSize));
         setCurrentPage(1);
+    };
+
+    const ratios = {
+        teachers: teachers,
+        seats: seats,
+        learners: learners,
+        textbooks: textbooks,
+        toilets: toilets,
+        classrooms: classrooms,
+
+        seat_to_learner: seats / learners,
+        textbook_to_learner: textbooks / learners,
+        learner_to_classroom: learners / classrooms,
+        learner_to_teacher: seats / learners,
+        learner_to_toilet: seats / learners,
     };
 
     return (
@@ -429,6 +524,69 @@ function DashboardContent({ eventsData }) {
                                 </Box>
                             )) : (<p>No notes available.</p>)
                         }
+
+                        <h3>Summary</h3>
+                        <Box>
+                        <p>Total numbers of toilets</p>
+                        <InputField staticStyle value={ratios.toilets} readOnly />
+                        </Box>
+                        <Box>
+                        <p>Total numbers of teachers</p>
+                        <InputField staticStyle value={ratios.teachers} readOnly />
+                        </Box>
+                        <Box>
+                        <p>Total numbers of textbooks</p>
+                        <InputField staticStyle value={ratios.textbooks} readOnly />
+                        </Box>
+                        <Box>
+                        <p>Total numbers of learners</p>
+                        <InputField staticStyle value={ratios.learners} readOnly />
+                        </Box>
+                        <Box>
+                        <p>Total numbers of seats</p>
+                        <InputField staticStyle value={ratios.seats} readOnly />
+                        </Box>
+                        <Box>
+                        <p>Total number of classrooms</p>
+                        <InputField staticStyle value={ratios.classrooms} readOnly />
+                        </Box>
+                        <h3>Ratios</h3>
+                        <Box>
+                        <p>Seat-to-learner ratio (minimum value = 1)</p>
+                        <InputField staticStyle value={ratios.seat_to_learner} readOnly />
+                        </Box>
+                        <Box>
+                        <p>Textbook-to-learner ratio (minimum value = 1)</p>
+                        <InputField
+                            staticStyle
+                            value={ratios.textbook_to_learner}
+                            readOnly
+                        />
+                        </Box>
+                        <Box>
+                        <p>Learner-to-classroom ratio (minimum value = 53)</p>
+                        <InputField
+                            staticStyle
+                            value={ratios.learner_to_classroom}
+                            readOnly
+                        />
+                        </Box>
+                        <Box>
+                        <p>Learner-to-teacher ratio (minimum value = 45)</p>
+                        <InputField
+                            staticStyle
+                            value={ratios.learner_to_teacher}
+                            readOnly
+                        />
+                        </Box>
+                        <Box>
+                        <p>Learner-to-toilet ratio (minimum value = 25)</p>
+                        <InputField
+                            staticStyle
+                            value={ratios.learner_to_toilet}
+                            readOnly
+                        />
+                        </Box>
                     </ModalContent>
 
                     <ModalActions>
