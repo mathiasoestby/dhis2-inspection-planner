@@ -242,11 +242,7 @@ const compare = (first, second, handleCloseComp) => {
                             justifyContent: 'space-between',
                             marginBottom: '8px',
                         }}>
-                            <p style={{
-                                flex: 1,
-                                textAlign: 'center',
-                                margin: '0 16px',
-                            }}>{data.dataName}</p>
+                            <p>{data.dataName}</p>
 
                             {data.firstValue > data.secondValue && 
                             <Box style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
