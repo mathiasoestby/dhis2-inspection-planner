@@ -527,64 +527,52 @@ function DashboardContent({ eventsData }) {
 
                         <h3>Summary</h3>
                         <Box>
-                        <p>Total numbers of toilets</p>
-                        <InputField staticStyle value={ratios.toilets} readOnly />
+                            <p>Total numbers of toilets</p>
+                            <InputField staticStyle value={ratios.toilets} readOnly />
                         </Box>
                         <Box>
-                        <p>Total numbers of teachers</p>
-                        <InputField staticStyle value={ratios.teachers} readOnly />
+                            <p>Total numbers of teachers</p>
+                            <InputField staticStyle value={ratios.teachers} readOnly />
                         </Box>
                         <Box>
-                        <p>Total numbers of textbooks</p>
-                        <InputField staticStyle value={ratios.textbooks} readOnly />
+                            <p>Total numbers of textbooks</p>
+                            <InputField staticStyle value={ratios.textbooks} readOnly />
                         </Box>
                         <Box>
-                        <p>Total numbers of learners</p>
-                        <InputField staticStyle value={ratios.learners} readOnly />
+                            <p>Total numbers of learners</p>
+                            <InputField staticStyle value={ratios.learners} readOnly />
                         </Box>
                         <Box>
-                        <p>Total numbers of seats</p>
-                        <InputField staticStyle value={ratios.seats} readOnly />
+                            <p>Total numbers of seats</p>
+                            <InputField staticStyle value={ratios.seats} readOnly />
                         </Box>
                         <Box>
-                        <p>Total number of classrooms</p>
-                        <InputField staticStyle value={ratios.classrooms} readOnly />
+                            <p>Total number of classrooms</p>
+                            <InputField staticStyle value={ratios.classrooms} readOnly />
                         </Box>
                         <h3>Ratios</h3>
                         <Box>
-                        <p>Seat-to-learner ratio (minimum value = 1)</p>
-                        <InputField staticStyle value={ratios.seat_to_learner} readOnly />
+                            <p>Seat-to-learner ratio (minimum value = 1)</p>
+                            <InputField staticStyle value={ratios.seat_to_learner} readOnly />
                         </Box>
                         <Box>
-                        <p>Textbook-to-learner ratio (minimum value = 1)</p>
-                        <InputField
-                            staticStyle
-                            value={ratios.textbook_to_learner}
-                            readOnly
+                            <p>Textbook-to-learner ratio (minimum value = 1)</p>
+                            <InputField staticStyle value={ratios.textbook_to_learner} readOnly
                         />
                         </Box>
                         <Box>
-                        <p>Learner-to-classroom ratio (minimum value = 53)</p>
-                        <InputField
-                            staticStyle
-                            value={ratios.learner_to_classroom}
-                            readOnly
+                            <p>Learner-to-classroom ratio (minimum value = 53)</p>
+                            <InputField staticStyle value={ratios.learner_to_classroom} readOnly
                         />
                         </Box>
                         <Box>
-                        <p>Learner-to-teacher ratio (minimum value = 45)</p>
-                        <InputField
-                            staticStyle
-                            value={ratios.learner_to_teacher}
-                            readOnly
+                            <p>Learner-to-teacher ratio (minimum value = 45)</p>
+                            <InputField staticStyle value={ratios.learner_to_teacher} readOnly
                         />
                         </Box>
                         <Box>
-                        <p>Learner-to-toilet ratio (minimum value = 25)</p>
-                        <InputField
-                            staticStyle
-                            value={ratios.learner_to_toilet}
-                            readOnly
+                            <p>Learner-to-toilet ratio (minimum value = 25)</p>
+                            <InputField staticStyle value={ratios.learner_to_toilet} readOnly
                         />
                         </Box>
                     </ModalContent>
