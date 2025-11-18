@@ -414,18 +414,18 @@ function DashboardContent({ eventsData }) {
     };
 
     const ratios = {
-        teachers: teachers,
-        seats: seats,
-        learners: learners,
-        textbooks: textbooks,
-        toilets: toilets,
-        classrooms: classrooms,
+        teachers: teachers.toString(),
+        seats: seats.toString(),
+        learners: learners.toString(),
+        textbooks: textbooks.toString(),
+        toilets: toilets.toString(),
+        classrooms: classrooms.toString(),
 
-        seat_to_learner: seats / learners,
-        textbook_to_learner: textbooks / learners,
-        learner_to_classroom: learners / classrooms,
-        learner_to_teacher: seats / learners,
-        learner_to_toilet: seats / learners,
+        seat_to_learner: (seats / learners).toString(),
+        textbook_to_learner: (textbooks / learners).toString(),
+        learner_to_classroom: (learners / classrooms).toString(),
+        learner_to_teacher: (seats / learners).toString(),
+        learner_to_toilet: (seats / learners).toString(),
     };
 
     return (
