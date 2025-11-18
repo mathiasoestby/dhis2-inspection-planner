@@ -280,13 +280,10 @@ function DashboardContent({ eventsData }) {
     const [selectedSchool, setSelectedSchool] = useState(null);
     const [currentPage, setCurrentPage] = useState(1);
     const [currentPageSize, setCurrentPageSize] = useState(10); 
-
     const [expandedRow, setExpandedRow] = useState(null);
     const [selectedInspection, setSelectedInspection] = useState(null);
     const [selectedName, setSelectedName] = useState("");
-
     const [selectedComp, setSelectedComp] = useState(null);
-
     const [teachers, setTeachers] = useState(0);
     const [seats, setSeats] = useState(0);
     const [learners, setLearners] = useState(0);
@@ -330,19 +327,12 @@ function DashboardContent({ eventsData }) {
         }
         // total numbers of teachers
         else if (indicatorArray[i].dataName === "Primary Certified Teachers") {
-            setTeachers(
-            (teachers) => teachers + Number(indicatorArray[i].dataValue)
-            );
-        } else if (
-            indicatorArray[i].dataName === "Upper Secondary Certified Teachers"
-        ) {
-            setTeachers(
-            (teachers) => teachers + Number(indicatorArray[i].dataValue)
+            setTeachers((teachers) => teachers + Number(indicatorArray[i].dataValue));
+        } else if (indicatorArray[i].dataName === "Upper Secondary Certified Teachers") {
+            setTeachers((teachers) => teachers + Number(indicatorArray[i].dataValue)
             );
         } else if (indicatorArray[i].dataName === "Tertiary Certified Teachers") {
-            setTeachers(
-            (teachers) => teachers + Number(indicatorArray[i].dataValue)
-            );
+            setTeachers((teachers) => teachers + Number(indicatorArray[i].dataValue));
         }
         // total numbers of seats
         else if (indicatorArray[i].dataName === "Actual amount of searts") {
@@ -350,38 +340,22 @@ function DashboardContent({ eventsData }) {
         }
         // total numbers of learners
         else if (indicatorArray[i].dataName === "Learners") {
-            setLearners(
-            (learners) => learners + Number(indicatorArray[i].dataValue)
-            );
+            setLearners((learners) => learners + Number(indicatorArray[i].dataValue));
         }
         // total numbers of textbooks
         else if (indicatorArray[i].dataName === "Amount of Maths Textbooks") {
-            setTextbooks(
-            (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
-            );
+            setTextbooks((textbooks) => textbooks + Number(indicatorArray[i].dataValue));
         } else if (indicatorArray[i].dataName === "Amount of Science Textbooks") {
-            setTextbooks(
-            (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
-            );
+            setTextbooks((textbooks) => textbooks + Number(indicatorArray[i].dataValue));
         } else if (indicatorArray[i].dataName === "CHK English Textbooks") {
-            setTextbooks(
-            (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
-            );
-        } else if (
-            indicatorArray[i].dataName === "Amount of Integrated Science Textbooks"
-        ) {
-            setTextbooks(
-            (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
-            );
+            setTextbooks((textbooks) => textbooks + Number(indicatorArray[i].dataValue));
+        } else if (indicatorArray[i].dataName === "Amount of Integrated Science Textbooks") {
+            setTextbooks((textbooks) => textbooks + Number(indicatorArray[i].dataValue));
         } else if (indicatorArray[i].dataName === "Amount of SES Textbooks") {
-            setTextbooks(
-            (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
-            );
-            // total number of classroom (including both the clean and secure and the non clean and secure classrooms)
+            setTextbooks((textbooks) => textbooks + Number(indicatorArray[i].dataValue));
+        // total number of classroom (including both the clean and secure and the non clean and secure classrooms)
         } else if (indicatorArray[i].dataName === "Total number of classrooms") {
-            setClassroom(
-            (classrooms) => classrooms + Number(indicatorArray[i].dataValue)
-            );
+            setClassroom((classrooms) => classrooms + Number(indicatorArray[i].dataValue));
         };
     }};
 
