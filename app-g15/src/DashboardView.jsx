@@ -231,7 +231,22 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
     });
 
     console.log("TEST: ", first.inspections)
-    const performanceComparisonData = getPerformanceIndicators(first.inspections[0].elements);
+    const performanceComparisonData = getPerformanceIndicators(first.inspections[0].elements).map(firstInspection => {
+        const secondInspection = getPerformanceIndicators(second.inspections[0].elements).find(element =>
+            element.dataName === firstInspection.dataName
+        );
+
+        const firstValue = first.dataValue;
+        const secondValue = secondInspection.dataValue;
+
+        return {
+            dataName: first.dataName, // name for both is same
+            firstValue: firstValue,
+            secondValue: secondValue,
+            ratio: 'Placeholder',
+        };
+    });
+
     console.log(performanceComparisonData);
 
     return (
