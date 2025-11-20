@@ -239,8 +239,15 @@ const getRatios = (indicators) => {
             dataValue: indicators.find(i => i.dataName === 'Learners').dataValue / indicators.find(i => i.dataName === 'Toilets'),
         },
     ]
+};
 
+const parseValue = (value) => {
+    if (value == null) return null;
+    if (value === 'true') return true;
+    if (value === 'false') return false;
 
+    const number = parseInt(value);
+    return Number.isNaN(number) ? null : number;
 };
 
 const compare = (first, second, handleCloseComp, selected, setSelected) => {
@@ -250,15 +257,17 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
         );
 
         // Some inspections doesnt have values assigned for some data elements:
-        const firstValue = parseInt(firstElement.dataValue) || 0;
-        const secondValue = secondElement ? (parseInt(secondElement.dataValue) || 0) : 0;
+        const firstValue = parseValue(firstElement.dataValue);
+        const secondValue = parseValue(secondElement?.dataValue);
+        const difference = (typeof firstValue === 'number' && typeof secondValue === 'number') ? firstValue - secondValue : 'N/A';
+        const isPositiveDiff = (typeof firstValue === 'number' && typeof secondValue === 'number' && firstValue > secondValue) ? true : false; 
 
         return {
             dataName: firstElement.dataName, // dataname is same for both
-            firstValue: firstValue,
-            secondValue: secondValue,
-            difference: firstValue - secondValue,
-            percentDifference: firstValue !== 0 ? ((secondValue - firstValue) / firstValue * 100).toFixed(1) : 'N/A'
+            firstValue: typeof firstValue === 'boolean' ? String(firstValue) : firstValue,
+            secondValue: typeof secondValue === 'boolean' ? String(secondValue) : secondValue,
+            difference: difference,
+            isPositiveDiff: isPositiveDiff 
         };
     });
 
@@ -268,14 +277,17 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
             element.dataName === firstInspection.dataName
         );
 
-        const firstValue = firstInspection.dataValue;
-        const secondValue = secondInspection ? secondInspection.dataValue : 0;
+        const firstValue = parseValue(firstInspection.dataValue);
+        const secondValue = parseValue(secondInspection.dataValue);
+        const difference = (typeof firstValue === 'number' && typeof secondValue === 'number') ? firstValue - secondValue : 'N/A';
+        const isPositiveDiff = (typeof firstValue === 'number' && typeof secondValue === 'number' && firstValue > secondValue) ? true : false; 
 
         return {
             dataName: firstInspection.dataName, // name for both is same
-            firstValue: firstValue,
+            fistValue: firstValue,
             secondValue: secondValue,
-            difference: firstValue - secondValue
+            difference: difference, 
+            isPositiveDiff: isPositiveDiff
         };
     });
 
@@ -298,7 +310,6 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
                             <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
                             <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
                             <DataTableColumnHeader>Difference</DataTableColumnHeader>
-                            <DataTableColumnHeader>Difference in %</DataTableColumnHeader>
                         </DataTableBody>
 
                         <DataTableBody>
