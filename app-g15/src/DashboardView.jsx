@@ -284,7 +284,7 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
 
         return {
             dataName: firstInspection.dataName, // name for both is same
-            fistValue: firstValue,
+            firstValue: firstValue,
             secondValue: secondValue,
             difference: difference, 
             isPositiveDiff: isPositiveDiff
