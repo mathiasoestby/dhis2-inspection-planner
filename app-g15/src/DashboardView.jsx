@@ -313,10 +313,10 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
                         <DataTableBody>
                             {comparisonData.map((data, index) => 
                                 <DataTableRow key={index}>
-                                    <DataTableCell>{data.dataName}</DataTableCell>
-                                    <DataTableCell>{data.firstValue}</DataTableCell>
-                                    <DataTableCell>{data.secondValue}</DataTableCell>
-                                    <DataTableCell>
+                                    <DataTableCell staticStyle>{data.dataName}</DataTableCell>
+                                    <DataTableCell staticStyle>{data.firstValue}</DataTableCell>
+                                    <DataTableCell staticStyle>{data.secondValue}</DataTableCell>
+                                    <DataTableCell staticStyle>
                                         {typeof data.difference === 'number' ? (
                                             data.difference > 0 ? (
                                                 <Tag positive>{data.difference}</Tag>
@@ -345,10 +345,10 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
                             <DataTableBody>
                                 {performanceComparisonData.map((data, index) => 
                                     <DataTableRow key={index}>
-                                        <DataTableCell>{data.dataName}</DataTableCell>
-                                        <DataTableCell>{data.firstValue}</DataTableCell>
-                                        <DataTableCell>{data.secondValue}</DataTableCell>
-                                        <DataTableCell>
+                                        <DataTableCell staticStyle>{data.dataName}</DataTableCell>
+                                        <DataTableCell staticStyle>{data.firstValue}</DataTableCell>
+                                        <DataTableCell staticStyle>{data.secondValue}</DataTableCell>
+                                        <DataTableCell staticStyle>
                                             {typeof data.difference === 'number' ? (
                                                 data.difference > 0 ? (
                                                     <Tag positive>{data.difference}</Tag>
