@@ -211,7 +211,7 @@ const Loading = () => (
     </Box>
 );
 
-const compare = (first, second, handleCloseComp, selected, setSelected) => {
+const compare = (first, second, handleCloseComp, selected, setSelected, ratios) => {
     const comparisonData = first.inspections[0].elements.map(firstElement => {
         const secondElement = second.inspections[0].elements.find(element =>
             element.dataName === firstElement.dataName
@@ -236,14 +236,26 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
             element.dataName === firstInspection.dataName
         );
 
-        const firstValue = first.dataValue;
-        const secondValue = secondInspection.dataValue;
+        const firstValue = firstInspection.dataValue;
+        const secondValue = secondInspection ? secondInspection.dataValue : 0;
+
+        // seat_to_learner: (seats / learners).toString();
+        // textbook_to_learner: (textbooks / learners).toString();
+        // learner_to_classroom: (learners / classrooms).toString();
+        // learner_to_teacher: (seats / learners).toString();
+        // learner_to_toilet: (seats / learners).toString();
+
+        // const getRatio = (ratioName) => {
+        //     switch (ratioName) {
+        //         case seat_to_learner: {ratios.seat_to_learner}
+        //     }
+        // }:
 
         return {
-            dataName: first.dataName, // name for both is same
+            dataName: firstInspection.dataName, // name for both is same
             firstValue: firstValue,
             secondValue: secondValue,
-            ratio: 'Placeholder',
+            ratio: 
         };
     });
 
@@ -262,7 +274,7 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
                 {selected === 'inspection' && (
                     <DataTable>
                         <DataTableBody>
-                            <DataTableColumnHeader>Title</DataTableColumnHeader>
+                            <DataTableColumnHeader>Inspection element</DataTableColumnHeader>
                             <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
                             <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
                             <DataTableColumnHeader>Difference</DataTableColumnHeader>
@@ -286,13 +298,13 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
                 {selected === 'performance' && (
                     <DataTable>
                         <DataTableBody>
-                            <DataTableColumnHeader>Title</DataTableColumnHeader>
+                            <DataTableColumnHeader>Performance Indicator</DataTableColumnHeader>
                             <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
                             <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
                         </DataTableBody>
 
                         <DataTableBody>
-                            {comparisonData.map((data, index) => 
+                            {performanceComparisonData.map((data, index) => 
                                 <DataTableRow key={index}>
                                     <DataTableCell>{data.dataName}</DataTableCell>
                                     <DataTableCell>{data.firstValue}</DataTableCell>
@@ -512,7 +524,7 @@ function DashboardContent({ eventsData }) {
                 </DataTableBody>
             </DataTable>
 
-            {selectedSchool && selectedComp && compare(selectedSchool, selectedComp, handleCloseComp, selected, setSelected)}
+            {selectedSchool && selectedComp && compare(selectedSchool, selectedComp, handleCloseComp, selected, setSelected, ratios)}
             
             {selectedInspection && (
                 <Modal onClose={handleClose}>
