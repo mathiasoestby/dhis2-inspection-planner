@@ -1,25 +1,31 @@
-import { useDataQuery } from "@dhis2/app-runtime";
-import { useState } from "react";
+import { useDataQuery } from '@dhis2/app-runtime'
+import { useState } from 'react'
 import {
-  DataTable,
-  DataTableHead,
-  DataTableRow,
-  DataTableColumnHeader,
-  DataTableBody,
-  DataTableCell,
-  Tag,
-  Box,
-  CenteredContent,
-  CircularLoader,
-  InputField,
-  Button,
-  Modal,
-  ModalTitle,
-  ModalContent,
-  ModalActions,
-  ButtonStrip,
-  Pagination,
-} from "@dhis2/ui";
+    DataTable,
+    DataTableHead,
+    DataTableRow,
+    DataTableColumnHeader,
+    DataTableBody,
+    DataTableCell,
+    Tag,
+    Box,
+    CenteredContent,
+    CircularLoader,
+    InputField,
+    Button,
+    Modal,
+    ModalTitle,
+    ModalContent,
+    ModalActions,
+    ButtonStrip,
+    Pagination,
+    DropdownButton,
+    FlyoutMenu,
+    MenuItem,
+    MenuSectionHeader,
+    Label,
+    Card,
+} from '@dhis2/ui'
 
 // All school inspections:
 // https://research.im.dhis2.org/in5320g15/api/tracker/events.json?program=UxK2o06ScIe
@@ -30,421 +36,547 @@ import {
 // Data field values:
 // https://research.im.dhis2.org/in5320g15/api/dataElements/DATAELEMENTID
 
-const PAGE_SIZE = 10;
-const PAGE_SIZES = ["5", "10", "15", "20", "25", "30", "35", "40", "45", "50"];
+const PAGE_SIZES = ['5', '10', '15', '20', '25', '30', '35', '40', '45', '50'];
 
 const eventQuery = {
-  events: {
-    resource: "tracker/events",
-    params: {
-      program: "UxK2o06ScIe", // program id for school inspections
-      fields:
-        "status,orgUnit,occurredAt,createdBy[username],updatedBy[username],dataValues[dataElement,value],notes",
-      pageSize: PAGE_SIZE,
-    },
-  },
-};
+    events: {
+        resource: 'tracker/events',
+        params: {
+            program: 'UxK2o06ScIe', // program id for school inspections
+            fields: 'status,orgUnit,occurredAt,createdBy[username],updatedBy[username],dataValues[dataElement,value],notes',
+        }
+    }
+}
 
 const metaDataQuery = {
-  organisationUnits: {
-    resource: "organisationUnits",
-    params: ({ orgUnitIDs }) => ({
-      filter: `id:in:[${orgUnitIDs.join(",")}]`,
-      fields: "id,displayName",
-    }),
-  },
-  dataElements: {
-    resource: "dataElements",
-    params: ({ dataElementIDs }) => ({
-      filter: `id:in:[${dataElementIDs.join(",")}]`,
-      fields: "id,formName",
-    }),
-  },
+    organisationUnits: {
+        resource: 'organisationUnits',
+        params: ({ orgUnitIDs }) => ({
+            filter: `id:in:[${orgUnitIDs.join(',')}]`,
+            fields: 'id,displayName,parent[children[id,displayName,programs]]'
+        })
+    },
+    dataElements: {
+        resource: 'dataElements',
+        params: ({ dataElementIDs }) =>  ({
+            filter: `id:in:[${dataElementIDs.join(',')}]`,
+            fields: 'id,formName',
+        })
+    },
+}
+
+const getPerformanceIndicators = (inspectionElements) => {
+    let seatCount = 0;
+    let learnerCount = 0;
+    let textbookCount = 0;
+    let classroomCount = 0;
+    let teacherCount = 0;
+    let toiletCount = 0;
+
+    inspectionElements.forEach(element => { 
+        if (element.dataName === 'Lower Secondary Certified Teachers' ||
+            element.dataName === 'Primary Certified Teachers' ||
+            element.dataName === 'Tertiary Certified Teachers' ||
+            element.dataName === 'Upper Secondary Certified Teachers'
+        ) {
+            teacherCount += parseInt(element.dataValue);
+        }
+
+        if (element.dataName === 'Toilet for boys' ||
+            element.dataName === 'Toilet for girls'
+        ) {
+            toiletCount += parseInt(element.dataValue);
+        }
+
+        if (element.dataName === 'Amount of Maths Textbooks' ||
+            element.dataName === 'Amount of Science Textbooks' ||
+            element.dataName === 'CHK English Textbooks' ||
+            element.dataName === 'Amount of Integrated Science Textbooks' ||
+            element.dataName === 'Amount of SES Textbooks'
+        ) {
+            textbookCount += parseInt(element.dataValue);
+        }
+
+        if (element.dataName === 'Total number of classrooms') {
+            classroomCount += parseInt(element.dataValue);
+        }
+
+        if (element.dataName === 'Actual amount of searts') {
+            seatCount += parseInt(element.dataValue);
+        }
+
+        if (element.dataName === 'Learners') {
+            learnerCount += parseInt(element.dataValue);
+        }
+
+    });
+
+    return [
+        {
+            dataName: 'Learners',
+            dataValue: learnerCount,
+        },
+        {
+            dataName: 'Seats',
+            dataValue: seatCount,
+        },
+        {
+            dataName: 'Textbooks across all levels and subjects',
+            dataValue: textbookCount,
+        },
+        {
+            dataName: 'Classrooms',
+            dataValue: classroomCount,
+        },
+        {
+            dataName: 'Teachers across all levels',
+            dataValue: teacherCount,
+        },
+        {
+            dataName: 'Toilets',
+            dataValue: toiletCount,
+        }
+    ];
 };
 
-const mergeData = (eventsData, metaData) => {
-  // A set of organisation unit IDs that appears in the school inspections done:
-  const orgs = new Set(eventsData.events.events.map((event) => event.orgUnit));
-
-  // Filter out org-objects which doesnt appear to have a school inspection:
-  const orgsWithEvent = metaData.organisationUnits.organisationUnits.filter(
-    (org) => orgs.has(org.id)
-  );
-
-  return orgsWithEvent.map((org) => {
-    let matchedEvents = eventsData.events.events.filter(
-      (event) => event.orgUnit === org.id
+// Help-function for finding inspection of compared school:
+const inspectionsForGivenOrg = (eventsData, orgUnitId) => {
+    return eventsData.events.events.filter(event =>
+        event.orgUnit === orgUnitId
     );
+};
 
-    return {
-      name: org.displayName,
-      orgId: org.id,
-      inspections: matchedEvents.map((event) => ({
+// Help-function for transforming inspection event to values we want to retrieve:
+const transformInspection = (events, metaData) => {
+    return events.map(event => ({
         occurredAt: event.occurredAt,
         createdBy: event.createdBy,
         updatedBy: event.updatedBy,
         status: event.status,
-        notes: event.notes.map((note) => {
-          return note.value;
-        }),
-        elements: event.dataValues.map((value) => {
-          // Find the name for the dataElement:
-          const element = metaData.dataElements.dataElements.find(
-            (element) => element.id === value.dataElement
-          );
-          return {
-            dataName: element.formName,
-            dataValue: value.value,
-          };
-        }),
-      })),
-    };
-  });
+        notes: event.notes.map(note => note.value),
+        elements: event.dataValues.map(value => {
+            const element = metaData.dataElements.dataElements.find(element =>
+                element.id === value.dataElement
+            );
+            return {
+                dataName: element.formName,
+                dataValue: value.value
+            };
+        })
+    })) 
+};
+
+const mergeData = (eventsData, metaData) => {
+    // A set of organisation unit IDs that appears in the school inspections done:
+    const orgs = new Set(eventsData.events.events.map(event => event.orgUnit));
+
+    // Filter out org-objects which doesnt appear to have a school inspection:
+    const orgsWithEvent = metaData.organisationUnits.organisationUnits.filter(org => orgs.has(org.id));
+
+    return orgsWithEvent.map(org => {
+        let matchedEvents = eventsData.events.events.filter(event => 
+            event.orgUnit === org.id
+        );
+
+        let inspections = transformInspection(matchedEvents, metaData);
+
+        return {
+            name: org.displayName,
+            orgId: org.id,
+            comparisonSchools: org.parent.children
+                .map(child => ({
+                    name: child.displayName,
+                    orgId: child.id,
+                    inspections: transformInspection(inspectionsForGivenOrg(eventsData, child.id), metaData),
+                    programs: child.programs,
+                }))
+                .filter(school => 
+                    school.orgId !== org.id && 
+                    school.programs.some(program => program.id === 'UxK2o06ScIe') &&
+                    // Filter out schools that doesnt have an inspection done:
+                    school.inspections.length > 0
+                ),
+            inspections: inspections,
+        };
+    });
 };
 
 const Loading = () => (
-  <Box>
-    <CenteredContent>
-      <CircularLoader />
-    </CenteredContent>
-  </Box>
+    <Box>
+        <CenteredContent>
+            <CircularLoader />
+        </CenteredContent>
+    </Box>
 );
 
-function DashboardContent({ eventsData }) {
-  const [currentPage, setCurrentPage] = useState(1);
-  const [currentPageSize, setCurrentPageSize] = useState(5);
-
-  const [expandedRow, setExpandedRow] = useState(null);
-  const [selectedInspection, setSelectedInspection] = useState(null);
-  const [selectedName, setSelectedName] = useState("");
-
-  const [teachers, setTeachers] = useState(0);
-  const [seats, setSeats] = useState(0);
-  const [learners, setLearners] = useState(0);
-  const [textbooks, setTextbooks] = useState(0);
-  const [toilets, setToilets] = useState(0);
-  const [classrooms, setClassroom] = useState(0);
-
-  const handleRatios = (indicatorArray) => {
-    for (let i = 0; i < indicatorArray.length; i++) {
-      // total numbers of toilets
-      if (indicatorArray[i].dataName === "Toilet for boys") {
-        setToilets((toilets) => toilets + Number(indicatorArray[i].dataValue));
-      } else if (indicatorArray[i].dataName === "Toilet for girls") {
-        setToilets((toilets) => toilets + Number(indicatorArray[i].dataValue));
-      }
-      // total numbers of teachers
-      else if (indicatorArray[i].dataName === "Primary Certified Teachers") {
-        setTeachers(
-          (teachers) => teachers + Number(indicatorArray[i].dataValue)
+const compare = (first, second, handleCloseComp) => {
+    const comparisonData = first.inspections[0].elements.map(firstElement => {
+        const secondElement = second.inspections[0].elements.find(element =>
+            element.dataName === firstElement.dataName
         );
-      } else if (
-        indicatorArray[i].dataName === "Upper Secondary Certified Teachers"
-      ) {
-        setTeachers(
-          (teachers) => teachers + Number(indicatorArray[i].dataValue)
-        );
-      } else if (indicatorArray[i].dataName === "Tertiary Certified Teachers") {
-        setTeachers(
-          (teachers) => teachers + Number(indicatorArray[i].dataValue)
-        );
-      }
-      // total numbers of seats
-      else if (indicatorArray[i].dataName === "Actual amount of searts") {
-        setSeats((seats) => seats + Number(indicatorArray[i].dataValue));
-      }
-      // total numbers of learners
-      else if (indicatorArray[i].dataName === "Learners") {
-        setLearners(
-          (learners) => learners + Number(indicatorArray[i].dataValue)
-        );
-      }
-      // total numbers of textbooks
-      else if (indicatorArray[i].dataName === "Amount of Maths Textbooks") {
-        setTextbooks(
-          (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
-        );
-      } else if (indicatorArray[i].dataName === "Amount of Science Textbooks") {
-        setTextbooks(
-          (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
-        );
-      } else if (indicatorArray[i].dataName === "CHK English Textbooks") {
-        setTextbooks(
-          (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
-        );
-      } else if (
-        indicatorArray[i].dataName === "Amount of Integrated Science Textbooks"
-      ) {
-        setTextbooks(
-          (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
-        );
-      } else if (indicatorArray[i].dataName === "Amount of SES Textbooks") {
-        setTextbooks(
-          (textbooks) => textbooks + Number(indicatorArray[i].dataValue)
-        );
-        // total number of classroom (including both the clean and secure and the non clean and secure classrooms)
-      } else if (indicatorArray[i].dataName === "Total number of classrooms") {
-        setClassroom(
-          (classrooms) => classrooms + Number(indicatorArray[i].dataValue)
-        );
-      }
-    }
-  };
 
-  const ratios = {
-    teachers: teachers,
-    seats: seats,
-    learners: learners,
-    textbooks: textbooks,
-    toilets: toilets,
-    classrooms: classrooms,
+        // Some inspections doesnt have values assigned for some data elements:
+        const firstValue = parseInt(firstElement.dataValue) || 0;
+        const secondValue = secondElement ? (parseInt(secondElement.dataValue) || 0) : 0;
 
-    seat_to_learner: seats / learners,
-    textbook_to_learner: textbooks / learners,
-    learner_to_classroom: learners / classrooms,
-    learner_to_teacher: seats / learners,
-    learner_to_toilet: seats / learners,
-  };
+        return {
+            dataName: firstElement.dataName, // dataname is same for both
+            firstValue: firstValue,
+            secondValue: secondValue,
+            difference: firstValue - secondValue,
+            percentDifference: firstValue !== 0 ? ((secondValue - firstValue) / firstValue * 100).toFixed(1) : 'N/A'
+        }
+    });
 
-  const handleOpen = (inspection, name) => {
-    setSelectedInspection(inspection);
-    setSelectedName(name);
-    handleRatios(inspection.elements);
-  };
+    return (
+        <Modal onClose={handleCloseComp}>
+            <ModalTitle>Comparison</ModalTitle>
 
-  const handleClose = () => {
-    setSelectedInspection(null);
-    setSelectedName("");
-    setTeachers(0);
-    setSeats(0);
-    setLearners(0);
-    setTextbooks(0);
-    setToilets(0);
-    setClassroom(0);
-  };
+            <ModalContent>
+                <Box>
+                    <h3>{first.name} - {second.name}</h3>
+                    {comparisonData.map((data, index) => (
+                        <Box key={index} style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            marginBottom: '8px',
+                        }}>
+                            <p>{data.dataName}</p>
 
-  const orgUnitIDs = [
-    ...new Set(eventsData.events.events.map((event) => event.orgUnit)),
-  ];
-  const dataElementIDs = [
-    ...new Set(
-      eventsData.events.events.flatMap((event) =>
-        event.dataValues.map((dataValue) => dataValue.dataElement)
-      )
-    ),
-  ];
+                            {data.firstValue > data.secondValue && 
+                            <Box style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
+                                <Tag positive>{data.firstValue}</Tag>
+                                <Tag negative>{data.secondValue}</Tag>
+                            </Box>
+                            }    
 
-  const { loading, error, data } = useDataQuery(metaDataQuery, {
-    variables: { orgUnitIDs, dataElementIDs },
-  });
-
-  if (loading) return Loading();
-  if (error) return <p>Error: {error.message}</p>;
-
-  let mergedData = mergeData(eventsData, data);
-  console.log("MERGED DATA: ", mergedData);
-
-  const totalSchools = mergedData.length;
-  const pageCount = Math.ceil(totalSchools / currentPageSize);
-  const startIndex = (currentPage - 1) * currentPageSize;
-  const endIndex = startIndex + currentPageSize;
-  const schoolsOnCurrentPage = mergedData.slice(startIndex, endIndex);
-
-  const handlePageChange = (nextPage) => {
-    setCurrentPage(nextPage);
-  };
-
-  const handlePageSizeChange = (newPageSize) => {
-    setCurrentPageSize(parseInt(newPageSize));
-    setCurrentPage(1);
-  };
-
-  return (
-    <>
-      <h1>Dashboard</h1>
-
-      <DataTable>
-        <DataTableHead>
-          <DataTableRow>
-            <DataTableColumnHeader></DataTableColumnHeader>
-            <DataTableColumnHeader>School</DataTableColumnHeader>
-            <DataTableColumnHeader>Latest</DataTableColumnHeader>
-            <DataTableColumnHeader>Number of inspections</DataTableColumnHeader>
-            <DataTableColumnHeader>Status</DataTableColumnHeader>
-          </DataTableRow>
-        </DataTableHead>
-
-        <DataTableBody>
-          {schoolsOnCurrentPage.map((data, key) => (
-            <DataTableRow
-              key={key}
-              expanded={expandedRow === key}
-              onExpandToggle={() =>
-                setExpandedRow(expandedRow === key ? null : key)
-              }
-              expandableContent={
-                <DataTable>
-                  <DataTableHead>
-                    <DataTableRow key={key}>
-                      <DataTableColumnHeader>Done by</DataTableColumnHeader>
-                      <DataTableColumnHeader>Occurance</DataTableColumnHeader>
-                      <DataTableColumnHeader>Status</DataTableColumnHeader>
-                      <DataTableColumnHeader>Action</DataTableColumnHeader>
-                    </DataTableRow>
-                  </DataTableHead>
-
-                  <DataTableBody>
-                    {data.inspections.map((inspection, key) => (
-                      <DataTableRow key={key}>
-                        <DataTableCell staticStyle>
-                          {inspection.createdBy.username}
-                        </DataTableCell>
-                        <DataTableCell staticStyle>
-                          {inspection.occurredAt.split("T")[0]}
-                        </DataTableCell>
-                        <DataTableCell staticStyle>
-                          {inspection.status}
-                        </DataTableCell>
-                        <DataTableCell staticStyle>
-                          <Button
-                            small
-                            onClick={() => handleOpen(inspection, data.name)}
-                          >
-                            View
-                          </Button>
-                        </DataTableCell>
-                      </DataTableRow>
+                            {data.firstValue < data.secondValue && 
+                            <>
+                                <Tag negative>{data.firstValue}</Tag>
+                                <Tag positive>{data.secondValue}</Tag>
+                            </>
+                            }    
+                            {data.firstValue === data.secondValue && 
+                            <>
+                                <Tag neutral>{data.firstValue}</Tag>
+                                <Tag neutral>{data.secondValue}</Tag>
+                            </>
+                            }
+                        </Box>
                     ))}
-                  </DataTableBody>
-                </DataTable>
-              }
-            >
-              <DataTableCell staticStyle>{data.name}</DataTableCell>
-              <DataTableCell staticStyle>
-                {data.inspections[0].occurredAt.split("T")[0]}
-              </DataTableCell>
-              <DataTableCell staticStyle>
-                {data.inspections.length}
-              </DataTableCell>
-              <DataTableCell staticStyle>
-                <Tag neutral>Neutral</Tag>
-              </DataTableCell>
-            </DataTableRow>
-          ))}
-        </DataTableBody>
-      </DataTable>
-
-      {selectedInspection && (
-        <Modal onClose={handleClose}>
-          <ModalTitle>Inspection - {selectedName}</ModalTitle>
-
-          <ModalContent>
-            {selectedInspection.elements.map((element, key) => (
-              <Box key={key}>
-                <p>{element.dataName}</p>
-                <InputField staticStyle value={element.dataValue} readOnly />
-              </Box>
-            ))}
-            <h3>Notes</h3>
-            {selectedInspection.notes && selectedInspection.notes.length > 0 ? (
-              selectedInspection.notes.map((note, key) => (
-                <Box key={key}>
-                  <InputField staticStyle value={note} readOnly />
                 </Box>
-              ))
-            ) : (
-              <p>No notes available.</p>
-            )}
-            <h3>Summary</h3>
-            <Box>
-              <p>Total numbers of toilets</p>
-              <InputField staticStyle value={ratios.toilets} readOnly />
-            </Box>
-            <Box>
-              <p>Total numbers of teachers</p>
-              <InputField staticStyle value={ratios.teachers} readOnly />
-            </Box>
-            <Box>
-              <p>Total numbers of textbooks</p>
-              <InputField staticStyle value={ratios.textbooks} readOnly />
-            </Box>
-            <Box>
-              <p>Total numbers of learners</p>
-              <InputField staticStyle value={ratios.learners} readOnly />
-            </Box>
-            <Box>
-              <p>Total numbers of seats</p>
-              <InputField staticStyle value={ratios.seats} readOnly />
-            </Box>
-            <Box>
-              <p>Total number of classrooms</p>
-              <InputField staticStyle value={ratios.classrooms} readOnly />
-            </Box>
-            <h3>Ratios</h3>
-            <Box>
-              <p>Seat-to-learner ratio (minimum value = 1)</p>
-              <InputField staticStyle value={ratios.seat_to_learner} readOnly />
-            </Box>
-            <Box>
-              <p>Textbook-to-learner ratio (minimum value = 1)</p>
-              <InputField
-                staticStyle
-                value={ratios.textbook_to_learner}
-                readOnly
-              />
-            </Box>
-            <Box>
-              <p>Learner-to-classroom ratio (minimum value = 53)</p>
-              <InputField
-                staticStyle
-                value={ratios.learner_to_classroom}
-                readOnly
-              />
-            </Box>
-            <Box>
-              <p>Learner-to-teacher ratio (minimum value = 45)</p>
-              <InputField
-                staticStyle
-                value={ratios.learner_to_teacher}
-                readOnly
-              />
-            </Box>
-            <Box>
-              <p>Learner-to-toilet ratio (minimum value = 25)</p>
-              <InputField
-                staticStyle
-                value={ratios.learner_to_toilet}
-                readOnly
-              />
-            </Box>
-          </ModalContent>
-
-          <ModalActions>
-            <ButtonStrip end>
-              <Button onClick={handleClose}>Close</Button>
-            </ButtonStrip>
-          </ModalActions>
+            </ModalContent>
+            <ModalActions>
+                <ButtonStrip>
+                    <Button onClick={handleCloseComp}>Close</Button>
+                </ButtonStrip>
+            </ModalActions>
         </Modal>
-      )}
+    )
+};
 
-      <Pagination
-        page={currentPage}
-        pageCount={pageCount}
-        pageSize={currentPageSize}
-        total={totalSchools}
-        pageSizes={PAGE_SIZES}
-        onPageChange={handlePageChange}
-        onPageSizeChange={handlePageSizeChange}
-      />
-    </>
-  );
+function DashboardContent({ eventsData }) {
+    const [selectedSchool, setSelectedSchool] = useState(null);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [currentPageSize, setCurrentPageSize] = useState(10); 
+    const [expandedRow, setExpandedRow] = useState(null);
+    const [selectedInspection, setSelectedInspection] = useState(null);
+    const [selectedName, setSelectedName] = useState("");
+    const [selectedComp, setSelectedComp] = useState(null);
+    const [teachers, setTeachers] = useState(0);
+    const [seats, setSeats] = useState(0);
+    const [learners, setLearners] = useState(0);
+    const [textbooks, setTextbooks] = useState(0);
+    const [toilets, setToilets] = useState(0);
+    const [classrooms, setClassroom] = useState(0);
+
+    const handleOpen = (inspection, name) => {
+        setSelectedInspection(inspection);
+        setSelectedName(name);
+        handleRatios(inspection.elements);
+    };
+
+    const handleClose = () => {
+        setSelectedInspection(null);
+        setSelectedName("");
+        setTeachers(0);
+        setSeats(0);
+        setLearners(0);
+        setTextbooks(0);
+        setToilets(0);
+        setClassroom(0);
+    };
+
+    const handleOpenComp = (school, compSchool) => {
+        setSelectedSchool(school);
+        setSelectedComp(compSchool);
+    };
+    const handleCloseComp = () => {
+        setSelectedSchool(null);
+        setSelectedComp(null);
+    };
+
+    const handleRatios = (indicatorArray) => {
+        for (let i = 0; i < indicatorArray.length; i++) {
+        // total numbers of toilets
+        if (indicatorArray[i].dataName === "Toilet for boys") {
+            setToilets((toilets) => toilets + Number(indicatorArray[i].dataValue));
+        } else if (indicatorArray[i].dataName === "Toilet for girls") {
+            setToilets((toilets) => toilets + Number(indicatorArray[i].dataValue));
+        }
+        // total numbers of teachers
+        else if (indicatorArray[i].dataName === "Primary Certified Teachers") {
+            setTeachers((teachers) => teachers + Number(indicatorArray[i].dataValue));
+        } else if (indicatorArray[i].dataName === "Upper Secondary Certified Teachers") {
+            setTeachers((teachers) => teachers + Number(indicatorArray[i].dataValue)
+            );
+        } else if (indicatorArray[i].dataName === "Tertiary Certified Teachers") {
+            setTeachers((teachers) => teachers + Number(indicatorArray[i].dataValue));
+        }
+        // total numbers of seats
+        else if (indicatorArray[i].dataName === "Actual amount of searts") {
+            setSeats((seats) => seats + Number(indicatorArray[i].dataValue));
+        }
+        // total numbers of learners
+        else if (indicatorArray[i].dataName === "Learners") {
+            setLearners((learners) => learners + Number(indicatorArray[i].dataValue));
+        }
+        // total numbers of textbooks
+        else if (indicatorArray[i].dataName === "Amount of Maths Textbooks") {
+            setTextbooks((textbooks) => textbooks + Number(indicatorArray[i].dataValue));
+        } else if (indicatorArray[i].dataName === "Amount of Science Textbooks") {
+            setTextbooks((textbooks) => textbooks + Number(indicatorArray[i].dataValue));
+        } else if (indicatorArray[i].dataName === "CHK English Textbooks") {
+            setTextbooks((textbooks) => textbooks + Number(indicatorArray[i].dataValue));
+        } else if (indicatorArray[i].dataName === "Amount of Integrated Science Textbooks") {
+            setTextbooks((textbooks) => textbooks + Number(indicatorArray[i].dataValue));
+        } else if (indicatorArray[i].dataName === "Amount of SES Textbooks") {
+            setTextbooks((textbooks) => textbooks + Number(indicatorArray[i].dataValue));
+        // total number of classroom (including both the clean and secure and the non clean and secure classrooms)
+        } else if (indicatorArray[i].dataName === "Total number of classrooms") {
+            setClassroom((classrooms) => classrooms + Number(indicatorArray[i].dataValue));
+        };
+    }};
+
+    const orgUnitIDs = [... new Set(eventsData.events.events.map(event => event.orgUnit))];
+    const dataElementIDs = [... new Set(eventsData.events.events.flatMap(event => 
+        event.dataValues.map(dataValue => dataValue.dataElement)
+    ))];
+
+    const { loading, error, data } = useDataQuery(metaDataQuery, { variables: { orgUnitIDs, dataElementIDs } });
+
+    if (loading) return Loading();
+    if (error) return <p>Error: {error.message}</p>
+
+    let mergedData = mergeData(eventsData, data);
+    console.log("MERGED DATA: ", mergedData);
+
+    const totalSchools = mergedData.length;
+    const pageCount = Math.ceil(totalSchools / currentPageSize);
+    const startIndex = (currentPage - 1) * currentPageSize;
+    const endIndex = startIndex + currentPageSize;
+    const schoolsOnCurrentPage = mergedData.slice(startIndex, endIndex);
+
+    const handlePageChange = (nextPage) => {
+        setCurrentPage(nextPage);
+    };
+
+    const handlePageSizeChange = (newPageSize) => {
+        setCurrentPageSize(parseInt(newPageSize));
+        setCurrentPage(1);
+    };
+
+    const ratios = {
+        teachers: teachers.toString(),
+        seats: seats.toString(),
+        learners: learners.toString(),
+        textbooks: textbooks.toString(),
+        toilets: toilets.toString(),
+        classrooms: classrooms.toString(),
+
+        seat_to_learner: (seats / learners).toString(),
+        textbook_to_learner: (textbooks / learners).toString(),
+        learner_to_classroom: (learners / classrooms).toString(),
+        learner_to_teacher: (seats / learners).toString(),
+        learner_to_toilet: (seats / learners).toString(),
+    };
+
+    return (
+        <>
+            <h1>Dashboard</h1> 
+
+             <DataTable>
+                <DataTableHead>
+                    <DataTableRow>
+                        <DataTableColumnHeader></DataTableColumnHeader>
+                        <DataTableColumnHeader>School</DataTableColumnHeader>
+                        <DataTableColumnHeader>Latest</DataTableColumnHeader>
+                        <DataTableColumnHeader>Number of inspections</DataTableColumnHeader>
+                        <DataTableColumnHeader>Action</DataTableColumnHeader>
+                        <DataTableColumnHeader>Status</DataTableColumnHeader>
+                    </DataTableRow>
+                </DataTableHead>
+
+                <DataTableBody>
+                    {schoolsOnCurrentPage.map((data, key) => (
+                        <DataTableRow
+                            key={key}
+                            expanded={expandedRow === key}
+                            onExpandToggle={() => setExpandedRow(expandedRow === key ? null : key)}
+                            expandableContent={
+                                <DataTable>
+                                    <DataTableHead>
+                                        <DataTableRow key={key}>
+                                            <DataTableColumnHeader>Done by</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Inspection date</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Status</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Action</DataTableColumnHeader>
+                                        </DataTableRow>
+                                    </DataTableHead>
+
+                                    <DataTableBody>
+                                        {data.inspections.map((inspection, key) => 
+                                            <DataTableRow key={key}>
+                                                <DataTableCell staticStyle>{inspection.createdBy.username}</DataTableCell>
+                                                <DataTableCell staticStyle>{inspection.occurredAt.split('T')[0]}</DataTableCell>
+                                                <DataTableCell staticStyle>{inspection.status}</DataTableCell>
+                                                <DataTableCell staticStyle>
+                                                    <Button small onClick={() => handleOpen(inspection, data.name)}>View</Button>
+                                                </DataTableCell>
+                                            </DataTableRow>
+                                        )}
+                                    </DataTableBody>
+                                </DataTable>
+                            }
+                        >
+                            <DataTableCell staticStyle>{data.name}</DataTableCell>
+                            <DataTableCell staticStyle>{data.inspections[0].occurredAt.split('T')[0]}</DataTableCell>
+                            <DataTableCell staticStyle>{data.inspections.length}</DataTableCell>
+                            <DataTableCell staticStyle>
+                                <DropdownButton component={
+                                    <FlyoutMenu maxHeight='300px'>
+                                        <MenuSectionHeader dense={true} label='Schools from same district' />
+
+                                        {data.comparisonSchools.length > 0 ? (
+                                        data.comparisonSchools.map((school, index) =>
+                                            <MenuItem key={index} label={school.name} onClick={() => handleOpenComp(data, school)} /> 
+                                        )) : (
+                                            <MenuItem label='No schools available to compare with' />
+                                        )}
+                                    </FlyoutMenu>
+                                }>Compare with</DropdownButton>
+                            </DataTableCell>
+                            <DataTableCell staticStyle>
+                                <Tag neutral>Neutral</Tag>
+                            </DataTableCell>
+                        </DataTableRow>
+                    ))}
+                </DataTableBody>
+            </DataTable>
+
+            {selectedSchool && selectedComp && compare(selectedSchool, selectedComp, handleCloseComp)}
+            
+            {selectedInspection && (
+                <Modal onClose={handleClose}>
+                    <ModalTitle>Inspection - {selectedName}</ModalTitle>
+
+                    <ModalContent>
+                        {selectedInspection.elements.map((element, key) => 
+                            <Box key={key}>
+                                <p>{element.dataName}</p>
+                                <InputField staticStyle value={element.dataValue} readOnly />
+                            </Box>
+                        )}
+
+                        <h3>Notes</h3>
+
+                        {selectedInspection.notes && selectedInspection.notes.length > 0 ? (
+                            selectedInspection.notes.map((note, key) => 
+                                <Box key={key}>
+                                    <InputField staticStyle value={note} readOnly />
+                                </Box>
+                            )) : (<p>No notes available.</p>)
+                        }
+
+                        <h3>Summary</h3>
+                        <Box>
+                            <p>Total numbers of toilets</p>
+                            <InputField staticStyle value={ratios.toilets} readOnly />
+                        </Box>
+                        <Box>
+                            <p>Total numbers of teachers</p>
+                            <InputField staticStyle value={ratios.teachers} readOnly />
+                        </Box>
+                        <Box>
+                            <p>Total numbers of textbooks</p>
+                            <InputField staticStyle value={ratios.textbooks} readOnly />
+                        </Box>
+                        <Box>
+                            <p>Total numbers of learners</p>
+                            <InputField staticStyle value={ratios.learners} readOnly />
+                        </Box>
+                        <Box>
+                            <p>Total numbers of seats</p>
+                            <InputField staticStyle value={ratios.seats} readOnly />
+                        </Box>
+                        <Box>
+                            <p>Total number of classrooms</p>
+                            <InputField staticStyle value={ratios.classrooms} readOnly />
+                        </Box>
+                        <h3>Ratios</h3>
+                        <Box>
+                            <p>Seat-to-learner ratio (minimum value = 1)</p>
+                            <InputField staticStyle value={ratios.seat_to_learner} readOnly />
+                        </Box>
+                        <Box>
+                            <p>Textbook-to-learner ratio (minimum value = 1)</p>
+                            <InputField staticStyle value={ratios.textbook_to_learner} readOnly
+                        />
+                        </Box>
+                        <Box>
+                            <p>Learner-to-classroom ratio (minimum value = 53)</p>
+                            <InputField staticStyle value={ratios.learner_to_classroom} readOnly
+                        />
+                        </Box>
+                        <Box>
+                            <p>Learner-to-teacher ratio (minimum value = 45)</p>
+                            <InputField staticStyle value={ratios.learner_to_teacher} readOnly
+                        />
+                        </Box>
+                        <Box>
+                            <p>Learner-to-toilet ratio (minimum value = 25)</p>
+                            <InputField staticStyle value={ratios.learner_to_toilet} readOnly
+                        />
+                        </Box>
+                    </ModalContent>
+
+                    <ModalActions>
+                        <ButtonStrip end>
+                            <Button onClick={handleClose}>Close</Button>
+                        </ButtonStrip>
+                    </ModalActions>
+                </Modal>
+            )}
+
+            <Pagination
+                page={currentPage}
+                pageCount={pageCount}
+                pageSize={currentPageSize} 
+                total={totalSchools}
+                pageSizes={PAGE_SIZES}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+            />
+        </>
+    )
 }
 
 export default function DashboardView() {
-  const { loading, error, data } = useDataQuery(eventQuery);
+    const { loading, error, data } = useDataQuery(eventQuery);
 
-  if (loading) return Loading();
-  if (error) return <p>Error: {error.message}</p>;
+    if (loading) return Loading();
+    if (error) return <p>Error: {error.message}</p>;
 
-  return <DashboardContent eventsData={data} />;
+    return <DashboardContent eventsData={data} />;
 }
