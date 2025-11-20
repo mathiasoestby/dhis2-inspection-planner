@@ -267,7 +267,6 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
             firstValue: typeof firstValue === 'boolean' ? String(firstValue) : firstValue,
             secondValue: typeof secondValue === 'boolean' ? String(secondValue) : secondValue,
             difference: difference,
-            isPositiveDiff: isPositiveDiff 
         };
     });
 
@@ -287,7 +286,6 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
             firstValue: firstValue,
             secondValue: secondValue,
             difference: difference, 
-            isPositiveDiff: isPositiveDiff
         };
     });
 
@@ -318,8 +316,17 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
                                     <DataTableCell>{data.dataName}</DataTableCell>
                                     <DataTableCell>{data.firstValue}</DataTableCell>
                                     <DataTableCell>{data.secondValue}</DataTableCell>
-                                    <DataTableCell>{data.difference}</DataTableCell>
-                                    <DataTableCell>{data.percentDifference}</DataTableCell>
+                                    <DataTableCell>
+                                        {typeof data.difference === 'number' ? (
+                                            data.difference > 0 ? (
+                                                <Tag positive>{data.difference}</Tag>
+                                            ) : (
+                                                <Tag negative>{data.difference}</Tag>
+                                            )
+                                        ) : (
+                                            <Tag neutral>{data.difference}</Tag>
+                                        )}
+                                    </DataTableCell>
                                 </DataTableRow> 
                             )}
                         </DataTableBody>
@@ -341,7 +348,17 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
                                         <DataTableCell>{data.dataName}</DataTableCell>
                                         <DataTableCell>{data.firstValue}</DataTableCell>
                                         <DataTableCell>{data.secondValue}</DataTableCell>
-                                        <DataTableCell>{data.difference}</DataTableCell>
+                                        <DataTableCell>
+                                            {typeof data.difference === 'number' ? (
+                                                data.difference > 0 ? (
+                                                    <Tag positive>{data.difference}</Tag>
+                                                ) : (
+                                                    <Tag negative>{data.difference}</Tag>
+                                                )
+                                            ) : (
+                                                <Tag neutral>{data.difference}</Tag>
+                                            )}
+                                        </DataTableCell>
                                     </DataTableRow>
                                 )}
                             </DataTableBody>
