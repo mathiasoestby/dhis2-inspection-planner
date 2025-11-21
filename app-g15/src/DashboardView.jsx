@@ -576,7 +576,6 @@ function DashboardContent({ eventsData }) {
                                         <DataTableRow key={key}>
                                             <DataTableColumnHeader>Done by</DataTableColumnHeader>
                                             <DataTableColumnHeader>Inspection date</DataTableColumnHeader>
-                                            <DataTableColumnHeader>Status</DataTableColumnHeader>
                                             <DataTableColumnHeader>Action</DataTableColumnHeader>
                                         </DataTableRow>
                                     </DataTableHead>
@@ -612,9 +611,6 @@ function DashboardContent({ eventsData }) {
                                         )}
                                     </FlyoutMenu>
                                 }>Compare with</DropdownButton>
-                            </DataTableCell>
-                            <DataTableCell staticStyle>
-                                <Tag neutral>Neutral</Tag>
                             </DataTableCell>
                         </DataTableRow>
                     ))}
