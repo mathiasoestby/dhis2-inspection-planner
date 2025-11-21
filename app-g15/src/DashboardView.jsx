@@ -559,164 +559,166 @@ function DashboardContent({ eventsData }) {
         <>
             <h1 style={{ marginLeft: '16px' }}>Dashboard</h1> 
 
-             <DataTable>
-                <DataTableHead>
-                    <DataTableRow>
-                        <DataTableColumnHeader></DataTableColumnHeader>
-                        <DataTableColumnHeader>School</DataTableColumnHeader>
-                        <DataTableColumnHeader>Latest</DataTableColumnHeader>
-                        <DataTableColumnHeader>Number of inspections</DataTableColumnHeader>
-                        <DataTableColumnHeader>Action</DataTableColumnHeader>
-                    </DataTableRow>
-                </DataTableHead>
-
-                <DataTableBody>
-                    {schoolsOnCurrentPage.map((data, key) => (
-                        <DataTableRow
-                            key={key}
-                            expanded={expandedRow === key}
-                            onExpandToggle={() => setExpandedRow(expandedRow === key ? null : key)}
-                            expandableContent={
-                                <DataTable>
-                                    <DataTableHead>
-                                        <DataTableRow key={key}>
-                                            <DataTableColumnHeader>Done by</DataTableColumnHeader>
-                                            <DataTableColumnHeader>Inspection date</DataTableColumnHeader>
-                                            <DataTableColumnHeader>Status</DataTableColumnHeader>
-                                            <DataTableColumnHeader>Action</DataTableColumnHeader>
-                                        </DataTableRow>
-                                    </DataTableHead>
-
-                                    <DataTableBody>
-                                        {data.inspections.map((inspection, index) => 
-                                            <DataTableRow key={index}>
-                                                <DataTableCell staticStyle>{inspection.createdBy.username}</DataTableCell>
-                                                <DataTableCell staticStyle>{inspection.occurredAt.split('T')[0]}</DataTableCell>
-                                                <DataTableCell staticStyle>{inspection.status}</DataTableCell>
-                                                <DataTableCell staticStyle>
-                                                    <Button small onClick={() => handleOpen(inspection, data.name)}>View</Button>
-                                                </DataTableCell>
-                                            </DataTableRow>
-                                        )}
-                                    </DataTableBody>
-                                </DataTable>
-                            }
-                        >
-                            <DataTableCell staticStyle>{data.name}</DataTableCell>
-                            <DataTableCell staticStyle>{data.inspections[0].occurredAt.split('T')[0]}</DataTableCell>
-                            <DataTableCell staticStyle>{data.inspections.length}</DataTableCell>
-                            <DataTableCell staticStyle>
-                                <DropdownButton component={
-                                    <FlyoutMenu maxHeight='300px'>
-                                        <MenuSectionHeader dense={true} label='Schools from same district' />
-
-                                        {data.comparisonSchools.length > 0 ? (
-                                        data.comparisonSchools.map((school, index) =>
-                                            <MenuItem key={index} label={school.name} onClick={() => handleOpenComp(data, school)} /> 
-                                        )) : (
-                                            <MenuItem label='No schools available to compare with' />
-                                        )}
-                                    </FlyoutMenu>
-                                }>Compare with</DropdownButton>
-                            </DataTableCell>
+            <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
+                <DataTable>
+                    <DataTableHead>
+                        <DataTableRow>
+                            <DataTableColumnHeader></DataTableColumnHeader>
+                            <DataTableColumnHeader>School</DataTableColumnHeader>
+                            <DataTableColumnHeader>Latest</DataTableColumnHeader>
+                            <DataTableColumnHeader>Number of inspections</DataTableColumnHeader>
+                            <DataTableColumnHeader>Action</DataTableColumnHeader>
                         </DataTableRow>
-                    ))}
-                </DataTableBody>
-            </DataTable>
+                    </DataTableHead>
 
-            {selectedSchool && selectedComp && compare(selectedSchool, selectedComp, handleCloseComp, selected, setSelected)}
-            
-            {selectedInspection && (
-                <Modal onClose={handleClose}>
-                    <ModalTitle>Inspection - {selectedName}</ModalTitle>
+                    <DataTableBody>
+                        {schoolsOnCurrentPage.map((data, key) => (
+                            <DataTableRow
+                                key={key}
+                                expanded={expandedRow === key}
+                                onExpandToggle={() => setExpandedRow(expandedRow === key ? null : key)}
+                                expandableContent={
+                                    <DataTable>
+                                        <DataTableHead>
+                                            <DataTableRow key={key}>
+                                                <DataTableColumnHeader>Done by</DataTableColumnHeader>
+                                                <DataTableColumnHeader>Inspection date</DataTableColumnHeader>
+                                                <DataTableColumnHeader>Status</DataTableColumnHeader>
+                                                <DataTableColumnHeader>Action</DataTableColumnHeader>
+                                            </DataTableRow>
+                                        </DataTableHead>
 
-                    <ModalContent>
-                        {selectedInspection.elements.map((element, key) => 
-                            <Box key={key}>
-                                <p>{element.dataName}</p>
-                                <InputField staticStyle value={element.dataValue} readOnly />
-                            </Box>
-                        )}
+                                        <DataTableBody>
+                                            {data.inspections.map((inspection, index) => 
+                                                <DataTableRow key={index}>
+                                                    <DataTableCell staticStyle>{inspection.createdBy.username}</DataTableCell>
+                                                    <DataTableCell staticStyle>{inspection.occurredAt.split('T')[0]}</DataTableCell>
+                                                    <DataTableCell staticStyle>{inspection.status}</DataTableCell>
+                                                    <DataTableCell staticStyle>
+                                                        <Button small onClick={() => handleOpen(inspection, data.name)}>View</Button>
+                                                    </DataTableCell>
+                                                </DataTableRow>
+                                            )}
+                                        </DataTableBody>
+                                    </DataTable>
+                                }
+                            >
+                                <DataTableCell staticStyle>{data.name}</DataTableCell>
+                                <DataTableCell staticStyle>{data.inspections[0].occurredAt.split('T')[0]}</DataTableCell>
+                                <DataTableCell staticStyle>{data.inspections.length}</DataTableCell>
+                                <DataTableCell staticStyle>
+                                    <DropdownButton component={
+                                        <FlyoutMenu maxHeight='300px'>
+                                            <MenuSectionHeader dense={true} label='Schools from same district' />
 
-                        <h3>Notes</h3>
+                                            {data.comparisonSchools.length > 0 ? (
+                                            data.comparisonSchools.map((school, index) =>
+                                                <MenuItem key={index} label={school.name} onClick={() => handleOpenComp(data, school)} /> 
+                                            )) : (
+                                                <MenuItem label='No schools available to compare with' />
+                                            )}
+                                        </FlyoutMenu>
+                                    }>Compare with</DropdownButton>
+                                </DataTableCell>
+                            </DataTableRow>
+                        ))}
+                    </DataTableBody>
+                </DataTable>
 
-                        {selectedInspection.notes && selectedInspection.notes.length > 0 ? (
-                            selectedInspection.notes.map((note, key) => 
+                {selectedSchool && selectedComp && compare(selectedSchool, selectedComp, handleCloseComp, selected, setSelected)}
+                
+                {selectedInspection && (
+                    <Modal onClose={handleClose}>
+                        <ModalTitle>Inspection - {selectedName}</ModalTitle>
+
+                        <ModalContent>
+                            {selectedInspection.elements.map((element, key) => 
                                 <Box key={key}>
-                                    <InputField staticStyle value={note} readOnly />
+                                    <p>{element.dataName}</p>
+                                    <InputField staticStyle value={element.dataValue} readOnly />
                                 </Box>
-                            )) : (<p>No notes available.</p>)
-                        }
+                            )}
 
-                        <h3>Summary</h3>
-                        <Box>
-                            <p>Total numbers of toilets</p>
-                            <InputField staticStyle value={ratios.toilets} readOnly />
-                        </Box>
-                        <Box>
-                            <p>Total numbers of teachers</p>
-                            <InputField staticStyle value={ratios.teachers} readOnly />
-                        </Box>
-                        <Box>
-                            <p>Total numbers of textbooks</p>
-                            <InputField staticStyle value={ratios.textbooks} readOnly />
-                        </Box>
-                        <Box>
-                            <p>Total numbers of learners</p>
-                            <InputField staticStyle value={ratios.learners} readOnly />
-                        </Box>
-                        <Box>
-                            <p>Total numbers of seats</p>
-                            <InputField staticStyle value={ratios.seats} readOnly />
-                        </Box>
-                        <Box>
-                            <p>Total number of classrooms</p>
-                            <InputField staticStyle value={ratios.classrooms} readOnly />
-                        </Box>
-                        <h3>Ratios</h3>
-                        <Box>
-                            <p>Seat-to-learner ratio (minimum value = 1)</p>
-                            <InputField staticStyle value={ratios.seat_to_learner} readOnly />
-                        </Box>
-                        <Box>
-                            <p>Textbook-to-learner ratio (minimum value = 1)</p>
-                            <InputField staticStyle value={ratios.textbook_to_learner} readOnly
-                        />
-                        </Box>
-                        <Box>
-                            <p>Learner-to-classroom ratio (minimum value = 53)</p>
-                            <InputField staticStyle value={ratios.learner_to_classroom} readOnly
-                        />
-                        </Box>
-                        <Box>
-                            <p>Learner-to-teacher ratio (minimum value = 45)</p>
-                            <InputField staticStyle value={ratios.learner_to_teacher} readOnly
-                        />
-                        </Box>
-                        <Box>
-                            <p>Learner-to-toilet ratio (minimum value = 25)</p>
-                            <InputField staticStyle value={ratios.learner_to_toilet} readOnly
-                        />
-                        </Box>
-                    </ModalContent>
+                            <h3>Notes</h3>
 
-                    <ModalActions>
-                        <ButtonStrip end>
-                            <Button onClick={handleClose}>Close</Button>
-                        </ButtonStrip>
-                    </ModalActions>
-                </Modal>
-            )}
+                            {selectedInspection.notes && selectedInspection.notes.length > 0 ? (
+                                selectedInspection.notes.map((note, key) => 
+                                    <Box key={key}>
+                                        <InputField staticStyle value={note} readOnly />
+                                    </Box>
+                                )) : (<p>No notes available.</p>)
+                            }
 
-            <Pagination
-                page={currentPage}
-                pageCount={pageCount}
-                pageSize={currentPageSize} 
-                total={totalSchools}
-                pageSizes={PAGE_SIZES}
-                onPageChange={handlePageChange}
-                onPageSizeChange={handlePageSizeChange}
-            />
+                            <h3>Summary</h3>
+                            <Box>
+                                <p>Total numbers of toilets</p>
+                                <InputField staticStyle value={ratios.toilets} readOnly />
+                            </Box>
+                            <Box>
+                                <p>Total numbers of teachers</p>
+                                <InputField staticStyle value={ratios.teachers} readOnly />
+                            </Box>
+                            <Box>
+                                <p>Total numbers of textbooks</p>
+                                <InputField staticStyle value={ratios.textbooks} readOnly />
+                            </Box>
+                            <Box>
+                                <p>Total numbers of learners</p>
+                                <InputField staticStyle value={ratios.learners} readOnly />
+                            </Box>
+                            <Box>
+                                <p>Total numbers of seats</p>
+                                <InputField staticStyle value={ratios.seats} readOnly />
+                            </Box>
+                            <Box>
+                                <p>Total number of classrooms</p>
+                                <InputField staticStyle value={ratios.classrooms} readOnly />
+                            </Box>
+                            <h3>Ratios</h3>
+                            <Box>
+                                <p>Seat-to-learner ratio (minimum value = 1)</p>
+                                <InputField staticStyle value={ratios.seat_to_learner} readOnly />
+                            </Box>
+                            <Box>
+                                <p>Textbook-to-learner ratio (minimum value = 1)</p>
+                                <InputField staticStyle value={ratios.textbook_to_learner} readOnly
+                            />
+                            </Box>
+                            <Box>
+                                <p>Learner-to-classroom ratio (minimum value = 53)</p>
+                                <InputField staticStyle value={ratios.learner_to_classroom} readOnly
+                            />
+                            </Box>
+                            <Box>
+                                <p>Learner-to-teacher ratio (minimum value = 45)</p>
+                                <InputField staticStyle value={ratios.learner_to_teacher} readOnly
+                            />
+                            </Box>
+                            <Box>
+                                <p>Learner-to-toilet ratio (minimum value = 25)</p>
+                                <InputField staticStyle value={ratios.learner_to_toilet} readOnly
+                            />
+                            </Box>
+                        </ModalContent>
+
+                        <ModalActions>
+                            <ButtonStrip end>
+                                <Button onClick={handleClose}>Close</Button>
+                            </ButtonStrip>
+                        </ModalActions>
+                    </Modal>
+                )}
+
+                <Pagination
+                    page={currentPage}
+                    pageCount={pageCount}
+                    pageSize={currentPageSize} 
+                    total={totalSchools}
+                    pageSizes={PAGE_SIZES}
+                    onPageChange={handlePageChange}
+                    onPageSizeChange={handlePageSizeChange}
+                />
+            </div>
         </>
     )
 }
