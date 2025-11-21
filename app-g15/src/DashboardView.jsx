@@ -560,7 +560,6 @@ function DashboardContent({ eventsData }) {
                         <DataTableColumnHeader>Latest</DataTableColumnHeader>
                         <DataTableColumnHeader>Number of inspections</DataTableColumnHeader>
                         <DataTableColumnHeader>Action</DataTableColumnHeader>
-                        <DataTableColumnHeader>Status</DataTableColumnHeader>
                     </DataTableRow>
                 </DataTableHead>
 
@@ -576,6 +575,7 @@ function DashboardContent({ eventsData }) {
                                         <DataTableRow key={key}>
                                             <DataTableColumnHeader>Done by</DataTableColumnHeader>
                                             <DataTableColumnHeader>Inspection date</DataTableColumnHeader>
+                                            <DataTableColumnHeader>Status</DataTableColumnHeader>
                                             <DataTableColumnHeader>Action</DataTableColumnHeader>
                                         </DataTableRow>
                                     </DataTableHead>
