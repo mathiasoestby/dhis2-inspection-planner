@@ -53,7 +53,6 @@ const inspectionsQuery = {
 
 export default function PlannerView({ onStartInspection }) {
     // State
-    const [filter, setFilter] = useState("all");
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState(search);
 
@@ -133,12 +132,6 @@ export default function PlannerView({ onStartInspection }) {
     // Apply filters
     let filteredSchools = mappedSchoolUnits;
 
-    if (filter !== "all") {
-        filteredSchools = filteredSchools.filter(
-            (school) => school.status.toLowerCase() === filter
-        );
-    }
-
     if (debouncedSearch) {
         filteredSchools = filteredSchools.filter((school) =>
             school.name.toLowerCase().includes(debouncedSearch.toLowerCase())
@@ -209,7 +202,8 @@ function PlannerTable({
         tableSchools = [...tableSchools].sort((a, b) => {
             if (a.lastInspection === "Not inspected") return 1;
             if (b.lastInspection === "Not inspected") return -1;
-            const diff = new Date(a.lastInspection) - new Date(b.lastInspection);
+            const diff =
+                new Date(a.lastInspection) - new Date(b.lastInspection);
             return inspectionSort === "asc" ? diff : -diff;
         });
     }
@@ -223,154 +217,176 @@ function PlannerTable({
 
     return (
         <>
-        <DataTable scrollWidth="100%">
-            {/* Table header */}
-            <DataTableHead>
-                <DataTableRow>
-                    <DataTableColumnHeader fixed left="0" width="22%">
-                        Name
-                    </DataTableColumnHeader>
-                    <DataTableColumnHeader
-                        name="parent"
-                        showFilter={districtFilter !== "all"}
-                        onFilterIconClick={() => {
-                            if (districtFilter === "all")
-                                setDistrictFilter(allDistricts[0] || "all");
-                            else setDistrictFilter("all");
-                        }}
-                        filter={
-                            <SingleSelect
-                                dense
-                                selected={districtFilter}
-                                onChange={({ selected }) => {
-                                    setDistrictFilter(selected);
-                                    setPage(1);
-                                }}
-                                placeholder="Filter"
-                            >
-                                <SingleSelectOption label="All" value="all" />
-                                {allDistricts.map((d) => (
-                                    <SingleSelectOption
-                                        key={d}
-                                        label={d}
-                                        value={d}
-                                    />
-                                ))}
-                            </SingleSelect>
-                        }
-                    >
-                        Parent District
-                    </DataTableColumnHeader>
-                    <DataTableColumnHeader
-                        name="lastInspection"
-                        onSortIconClick={() => {
-                            if (inspectionSort === "none")
-                                setInspectionSort("asc");
-                            else if (inspectionSort === "asc")
-                                setInspectionSort("desc");
-                            else setInspectionSort("none");
-                        }}
-                        sortDirection={
-                            inspectionSort === "none"
-                                ? "default"
-                                : inspectionSort
-                        }
-                        sortIconTitle="Sort by last inspection date"
-                    >
-                        Last Inspection
-                    </DataTableColumnHeader>
-                    <DataTableColumnHeader
-                        name="status"
-                        showFilter={statusFilter !== "all"}
-                        onFilterIconClick={() => {
-                            if (statusFilter === "all")
-                                setStatusFilter("Critical");
-                            else setStatusFilter("all");
-                            setPage(1);
-                        }}
-                        filter={
-                            <SingleSelect
-                                dense
-                                selected={statusFilter}
-                                onChange={({ selected }) => {
-                                    setStatusFilter(selected);
-                                    setPage(1);
-                                }}
-                                placeholder="Filter"
-                            >
-                                {["all", "Critical", "Overdue", "Incomplete", "OK"].map((status) => (
-                                    <SingleSelectOption
-                                        key={status}
-                                        label={status.charAt(0).toUpperCase() + status.slice(1)}
-                                        value={status}
-                                    />
-                                ))}
-                            </SingleSelect>
-                        }
-                    >
-                        Status
-                    </DataTableColumnHeader>
-                    <DataTableColumnHeader>Action</DataTableColumnHeader>
-                </DataTableRow>
-            </DataTableHead>
-
-            {/* Table body */}
-            <DataTableBody loading={fetchingCluster}>
-                {currentPageSchools.map((school) => (
-                    <DataTableRow key={school.id}>
-                        <DataTableCell
-                            fixed
-                            left="0"
-                            className={styles.stickyNameCell}
+            <DataTable scrollWidth="100%">
+                {/* Table header */}
+                <DataTableHead>
+                    <DataTableRow>
+                        <DataTableColumnHeader 
+                            fixed 
+                            left="0" 
+                            width="22%"
                         >
-                            {school.name}
-                        </DataTableCell>
-                        <DataTableCell>{school.parent}</DataTableCell>
-                        <DataTableCell>
-                            {school.lastInspection === "Not inspected" ? (
-                                <Tag neutral>Not inspected</Tag>
-                            ) : (
-                                school.lastInspection
-                            )}
-                        </DataTableCell>
-                        <DataTableCell>
-                            {school.status === "Critical" && (
-                                <Tag negative>Critical</Tag>
-                            )}
-                            {school.status === "Overdue" && <Tag>Overdue</Tag>}
-                            {school.status === "Incomplete" && (
-                                <Tag neutral>Incomplete</Tag>
-                            )}
-                            {school.status === "OK" && <Tag positive>OK</Tag>}
-                        </DataTableCell>
-                        <DataTableCell>
-                            <Button
-                                small
-                                primary
-                                onClick={() => onStartInspection(school)}
-                            >
-                                Start Inspection
-                            </Button>
-                        </DataTableCell>
+                            Name
+                        </DataTableColumnHeader>
+                        <DataTableColumnHeader
+                            name="parent"
+                            showFilter={districtFilter !== "all"}
+                            onFilterIconClick={() => {
+                                if (districtFilter === "all")
+                                    setDistrictFilter(allDistricts[0] || "all");
+                                else setDistrictFilter("all");
+                            }}
+                            filter={
+                                <SingleSelect
+                                    dense
+                                    selected={districtFilter}
+                                    onChange={({ selected }) => {
+                                        setDistrictFilter(selected);
+                                        setPage(1);
+                                    }}
+                                    placeholder="Filter"
+                                >
+                                    <SingleSelectOption
+                                        label="All"
+                                        value="all"
+                                    />
+                                    {allDistricts.map((d) => (
+                                        <SingleSelectOption
+                                            key={d}
+                                            label={d}
+                                            value={d}
+                                        />
+                                    ))}
+                                </SingleSelect>
+                            }
+                        >
+                            Parent District
+                        </DataTableColumnHeader>
+                        <DataTableColumnHeader
+                            name="lastInspection"
+                            onSortIconClick={() => {
+                                if (inspectionSort === "none")
+                                    setInspectionSort("asc");
+                                else if (inspectionSort === "asc")
+                                    setInspectionSort("desc");
+                                else setInspectionSort("none");
+                            }}
+                            sortDirection={
+                                inspectionSort === "none"
+                                    ? "default"
+                                    : inspectionSort
+                            }
+                            sortIconTitle="Sort by last inspection date"
+                        >
+                            Last Inspection
+                        </DataTableColumnHeader>
+                        <DataTableColumnHeader
+                            name="status"
+                            showFilter={statusFilter !== "all"}
+                            onFilterIconClick={() => {
+                                if (statusFilter === "all")
+                                    setStatusFilter("Critical");
+                                else setStatusFilter("all");
+                                setPage(1);
+                            }}
+                            filter={
+                                <SingleSelect
+                                    dense
+                                    selected={statusFilter}
+                                    onChange={({ selected }) => {
+                                        setStatusFilter(selected);
+                                        setPage(1);
+                                    }}
+                                    placeholder="Filter"
+                                >
+                                    {[
+                                        "all",
+                                        "Critical",
+                                        "Overdue",
+                                        "Incomplete",
+                                        "OK",
+                                    ].map((status) => (
+                                        <SingleSelectOption
+                                            key={status}
+                                            label={
+                                                status.charAt(0).toUpperCase() +
+                                                status.slice(1)
+                                            }
+                                            value={status}
+                                        />
+                                    ))}
+                                </SingleSelect>
+                            }
+                        >
+                            Status
+                        </DataTableColumnHeader>
+                        <DataTableColumnHeader>Action</DataTableColumnHeader>
                     </DataTableRow>
-                ))}
-            </DataTableBody>
-        </DataTable>
-        {/* Pagination */}
-        <Box className={styles.paginationContainer}>
-            <Pagination
-                page={page}
-                pageCount={totalPages}
-                pageSize={pageSize}
-                total={totalElements}
-                pageSizes={["5", "10", "20", "50"]}
-                onPageChange={setPage}
-                onPageSizeChange={(size) => {
-                    setPageSize(size);
-                    setPage(1);
-                }}
-            />
-        </Box>
+                </DataTableHead>
+
+                {/* Table body */}
+                <DataTableBody loading={fetchingCluster}>
+                    {currentPageSchools.map((school) => (
+                        <DataTableRow key={school.id}>
+                            <DataTableCell
+                                fixed
+                                left="0"
+                                className={styles.stickyNameCell}
+                            >
+                                {school.name}
+                            </DataTableCell>
+                            <DataTableCell>
+                                {school.parent}
+                            </DataTableCell>
+                            <DataTableCell>
+                                {school.lastInspection === "Not inspected" ? (
+                                    <Tag neutral>Not inspected</Tag>
+                                ) : (
+                                    school.lastInspection
+                                )}
+                            </DataTableCell>
+                            <DataTableCell>
+                                {school.status === "Critical" && (
+                                    <Tag negative>Critical</Tag>
+                                )}
+                                {school.status === "Overdue" && (
+                                    <Tag>Overdue</Tag>
+                                )}
+                                {school.status === "Incomplete" && (
+                                    <Tag neutral>Incomplete</Tag>
+                                )}
+                                {school.status === "OK" && (
+                                    <Tag positive>OK</Tag>
+                                )}
+                            </DataTableCell>
+                            <DataTableCell>
+                                <Button
+                                    small
+                                    primary
+                                    onClick={() => onStartInspection(school)}
+                                >
+                                    Start Inspection
+                                </Button>
+                            </DataTableCell>
+                        </DataTableRow>
+                    ))}
+                </DataTableBody>
+            </DataTable>
+            {/* Pagination */}
+            <Box className={styles.paginationContainer}>
+                <Pagination
+                    page={page}
+                    pageCount={totalPages}
+                    pageSize={pageSize}
+                    total={totalElements}
+                    pageSizes={["5", "10", "20", "50"]}
+                    onPageChange={setPage}
+                    onPageSizeChange={(size) => {
+                        setPageSize(size);
+                        setPage(1);
+                    }}
+                />
+            </Box>
         </>
     );
 }
