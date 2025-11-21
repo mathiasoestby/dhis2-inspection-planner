@@ -126,7 +126,7 @@ export function AppContent() {
 
     const tabBar = useMemo(
         () => (
-            <TabBar>
+            <TabBar scrollable>
                 <Tab selected={active === ROUTES.PLANNER} onClick={() => setActive(ROUTES.PLANNER)} disabled={plannerDisabled}>
                     Planner
                 </Tab>
