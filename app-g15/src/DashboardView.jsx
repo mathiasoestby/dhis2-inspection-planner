@@ -550,7 +550,7 @@ function DashboardContent({ eventsData }) {
 
     return (
         <>
-            <h1>Dashboard</h1> 
+            <h1 style={{ marginLeft: '16px' }}>Dashboard</h1> 
 
              <DataTable>
                 <DataTableHead>
