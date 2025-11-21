@@ -317,12 +317,14 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
 
                 {selected === 'inspection' && (
                     <DataTable>
-                        <DataTableBody>
-                            <DataTableColumnHeader>Inspection element</DataTableColumnHeader>
-                            <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
-                            <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
-                            <DataTableColumnHeader>Difference</DataTableColumnHeader>
-                        </DataTableBody>
+                        <DataTableHead>
+                            <DataTableRow>
+                                <DataTableColumnHeader>Inspection element</DataTableColumnHeader>
+                                <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
+                                <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
+                                <DataTableColumnHeader>Difference</DataTableColumnHeader>
+                            </DataTableRow>
+                        </DataTableHead>
 
                         <DataTableBody>
                             {comparisonData.map((data, index) => 
@@ -349,12 +351,14 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
 
                 {selected === 'performance' && (
                         <DataTable>
-                            <DataTableBody>
-                                <DataTableColumnHeader>Performance Indicator</DataTableColumnHeader>
-                                <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
-                                <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
-                                <DataTableColumnHeader>Difference</DataTableColumnHeader>
-                            </DataTableBody>
+                            <DataTableHead>
+                                <DataTableRow>
+                                    <DataTableColumnHeader>Performance Indicator</DataTableColumnHeader>
+                                    <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
+                                    <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
+                                    <DataTableColumnHeader>Difference</DataTableColumnHeader>
+                                </DataTableRow>
+                            </DataTableHead>
 
                             <DataTableBody>
                                 {performanceComparisonData.map((data, index) => 
@@ -381,12 +385,14 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
 
                 {selected === 'ratios' && (
                         <DataTable>
-                            <DataTableBody>
-                                <DataTableColumnHeader>Ratio</DataTableColumnHeader>
-                                <DataTableColumnHeader>Minimun ratio</DataTableColumnHeader>
-                                <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
-                                <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
-                            </DataTableBody>
+                            <DataTableHead>
+                                <DataTableRow>
+                                    <DataTableColumnHeader>Ratio</DataTableColumnHeader>
+                                    <DataTableColumnHeader>Minimun ratio</DataTableColumnHeader>
+                                    <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
+                                    <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
+                                </DataTableRow>
+                            </DataTableHead>
 
                             <DataTableBody>
                                 {comparisonRatios.map((data, index) => 
