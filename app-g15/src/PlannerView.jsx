@@ -22,8 +22,10 @@ import {
     Pagination,
     SingleSelect,
     SingleSelectOption,
+    Input,
     colors,
     spacers,
+    IconSearch16,
 } from "@dhis2/ui";
 
 const PAGE_SIZE = 20;
@@ -188,12 +190,13 @@ export default function PlannerView({ onStartInspection }) {
                         label="Search schools"
                         placeholder="Type to filter by name..."
                         value={search}
+                        dense
+                        width="260px"
+                        prefixIcon={<IconSearch16 />}
                         onChange={({ value }) => {
                             setSearch(value);
                             setPage(1);
                         }}
-                        dense
-                        width="260px"
                     />
                 </Box>
 
@@ -262,60 +265,92 @@ function PlannerTable({
         <DataTable scrollWidth="100%">
             <DataTableHead>
                 <DataTableRow>
-                    {/* NAME */}
                     <DataTableColumnHeader fixed left="0" width="22%">
                         Name
                     </DataTableColumnHeader>
-
-                    {/* DISTRICT FILTER */}
-                    <DataTableColumnHeader>
+                    <DataTableColumnHeader
+                        name="parent"
+                        showFilter={districtFilter !== "all"}
+                        onFilterIconClick={() => {
+                            if (districtFilter === "all")
+                                setDistrictFilter(allDistricts[0] || "all");
+                            else setDistrictFilter("all");
+                        }}
+                        filter={
+                            <SingleSelect
+                                dense
+                                selected={districtFilter}
+                                onChange={({ selected }) =>
+                                    setDistrictFilter(selected)
+                                }
+                                placeholder="Filter"
+                            >
+                                <SingleSelectOption label="All" value="all" />
+                                {allDistricts.map((d) => (
+                                    <SingleSelectOption
+                                        key={d}
+                                        label={d}
+                                        value={d}
+                                    />
+                                ))}
+                            </SingleSelect>
+                        }
+                    >
                         Parent District
-                        <SingleSelect
-                            dense
-                            selected={districtFilter}
-                            onChange={({ selected }) => setDistrictFilter(selected)}
-                            placeholder="Filter"
-                        >
-                            <SingleSelectOption label="All" value="all" />
-                            {allDistricts.map((d) => (
-                                <SingleSelectOption key={d} label={d} value={d} />
-                            ))}
-                        </SingleSelect>
                     </DataTableColumnHeader>
-
-                    {/* LAST INSPECTION SORT */}
-                    <DataTableColumnHeader>
+                    <DataTableColumnHeader
+                        name="lastInspection"
+                        onSortIconClick={() => {
+                            if (inspectionSort === "none")
+                                setInspectionSort("asc");
+                            else if (inspectionSort === "asc")
+                                setInspectionSort("desc");
+                            else setInspectionSort("none");
+                        }}
+                        sortDirection={
+                            inspectionSort === "none"
+                                ? "default"
+                                : inspectionSort
+                        }
+                        sortIconTitle="Sort by last inspection date"
+                    >
                         Last Inspection
-                        <SingleSelect
-                            dense
-                            selected={inspectionSort}
-                            onChange={({ selected }) => setInspectionSort(selected)}
-                            placeholder="Sort"
-                        >
-                            <SingleSelectOption label="No sorting" value="none" />
-                            <SingleSelectOption label="Oldest first" value="asc" />
-                            <SingleSelectOption label="Newest first" value="desc" />
-                        </SingleSelect>
-
-                        {fetchingInspections && <CircularLoader small />}
-                        {error && <Tag negative>!</Tag>}
                     </DataTableColumnHeader>
-
-                    {/* STATUS FILTER */}
-                    <DataTableColumnHeader>
+                    <DataTableColumnHeader
+                        name="status"
+                        showFilter={statusFilter !== "all"}
+                        onFilterIconClick={() => {
+                            if (statusFilter === "all")
+                                setStatusFilter("Critical");
+                            else setStatusFilter("all");
+                        }}
+                        filter={
+                            <SingleSelect
+                                dense
+                                selected={statusFilter}
+                                onChange={({ selected }) =>
+                                    setStatusFilter(selected)
+                                }
+                                placeholder="Filter"
+                            >
+                                <SingleSelectOption label="All" value="all" />
+                                <SingleSelectOption
+                                    label="Critical"
+                                    value="Critical"
+                                />
+                                <SingleSelectOption
+                                    label="Overdue"
+                                    value="Overdue"
+                                />
+                                <SingleSelectOption
+                                    label="Incomplete"
+                                    value="Incomplete"
+                                />
+                                <SingleSelectOption label="OK" value="OK" />
+                            </SingleSelect>
+                        }
+                    >
                         Status
-                        <SingleSelect
-                            dense
-                            selected={statusFilter}
-                            onChange={({ selected }) => setStatusFilter(selected)}
-                            placeholder="Filter"
-                        >
-                            <SingleSelectOption label="All" value="all" />
-                            <SingleSelectOption label="Critical" value="Critical" />
-                            <SingleSelectOption label="Overdue" value="Overdue" />
-                            <SingleSelectOption label="Incomplete" value="Incomplete" />
-                            <SingleSelectOption label="OK" value="OK" />
-                        </SingleSelect>
                     </DataTableColumnHeader>
 
                     {/* ACTION */}
@@ -339,13 +374,23 @@ function PlannerTable({
                             )}
                         </DataTableCell>
                         <DataTableCell>
-                            {school.status === "Critical" && <Tag negative>Critical</Tag>}
-                            {school.status === "Overdue" && <Tag warning>Overdue</Tag>}
-                            {school.status === "Incomplete" && <Tag neutral>Incomplete</Tag>}
+                            {school.status === "Critical" && (
+                                <Tag negative>Critical</Tag>
+                            )}
+                            {school.status === "Overdue" && (
+                                <Tag>Overdue</Tag>
+                            )}
+                            {school.status === "Incomplete" && (
+                                <Tag neutral>Incomplete</Tag>
+                            )}
                             {school.status === "OK" && <Tag positive>OK</Tag>}
                         </DataTableCell>
                         <DataTableCell>
-                            <Button small primary onClick={() => onStartInspection(school)}>
+                            <Button
+                                small
+                                primary
+                                onClick={() => onStartInspection(school)}
+                            >
                                 Start Inspection
                             </Button>
                         </DataTableCell>
