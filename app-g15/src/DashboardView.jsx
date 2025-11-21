@@ -25,6 +25,8 @@ import {
     MenuSectionHeader,
     Label,
     Card,
+    Tab,
+    TabBar,
 } from '@dhis2/ui'
 
 // All school inspections:
@@ -44,6 +46,7 @@ const eventQuery = {
         params: {
             program: 'UxK2o06ScIe', // program id for school inspections
             fields: 'status,orgUnit,occurredAt,createdBy[username],updatedBy[username],dataValues[dataElement,value],notes',
+            order: 'occurredAt:desc',
         }
     }
 }
@@ -101,14 +104,13 @@ const getPerformanceIndicators = (inspectionElements) => {
             classroomCount += parseInt(element.dataValue);
         }
 
-        if (element.dataName === 'Actual amount of searts') {
+        if (element.dataName === 'Actual amount of seats') {
             seatCount += parseInt(element.dataValue);
         }
 
         if (element.dataName === 'Learners') {
             learnerCount += parseInt(element.dataValue);
         }
-
     });
 
     return [
@@ -192,8 +194,8 @@ const mergeData = (eventsData, metaData) => {
                 }))
                 .filter(school => 
                     school.orgId !== org.id && 
-                    school.programs.some(program => program.id === 'UxK2o06ScIe') &&
                     // Filter out schools that doesnt have an inspection done:
+                    school.programs.some(program => program.id === 'UxK2o06ScIe') &&
                     school.inspections.length > 0
                 ),
             inspections: inspections,
@@ -209,63 +211,213 @@ const Loading = () => (
     </Box>
 );
 
-const compare = (first, second, handleCloseComp) => {
+const getRatios = (indicators) => {
+    return [
+        {
+            dataName: 'Seat-to-learner ratio',
+            min: 1.0,
+            dataValue: (indicators.find(i => i.dataName === 'Seats').dataValue / indicators.find(i => i.dataName === 'Learners').dataValue).toFixed(1),
+        },
+        {
+            dataName: 'Textbook-to-learner ratio',
+            min: 1.0,
+            dataValue: (indicators.find(i => i.dataName === 'Textbooks across all levels and subjects').dataValue / indicators.find(i => i.dataName === 'Learners').dataValue).toFixed(1),
+        },
+        {
+            dataName: 'Learner-to-classroom ratio',
+            min: 53.0,
+            dataValue: (indicators.find(i => i.dataName === 'Learners').dataValue / indicators.find(i => i.dataName === 'Classrooms').dataValue).toFixed(1),
+        },
+        {
+            dataName: 'Learner-to-teacher ratio',
+            min: 45.0,
+            dataValue: (indicators.find(i => i.dataName === 'Learners').dataValue / indicators.find(i => i.dataName === 'Teachers across all levels').dataValue).toFixed(1),
+        },
+        {
+            dataName: 'Learner-to-toilet ratio',
+            min: 25.0,
+            dataValue: (indicators.find(i => i.dataName === 'Learners').dataValue / indicators.find(i => i.dataName === 'Toilets').dataValue).toFixed(1),
+        },
+    ]
+};
+
+const parseValue = (value) => {
+    if (value == null) return null;
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+
+    const number = parseInt(value);
+    return Number.isNaN(number) ? null : number;
+};
+
+const compare = (first, second, handleCloseComp, selected, setSelected) => {
     const comparisonData = first.inspections[0].elements.map(firstElement => {
         const secondElement = second.inspections[0].elements.find(element =>
             element.dataName === firstElement.dataName
         );
 
         // Some inspections doesnt have values assigned for some data elements:
-        const firstValue = parseInt(firstElement.dataValue) || 0;
-        const secondValue = secondElement ? (parseInt(secondElement.dataValue) || 0) : 0;
+        const firstValue = parseValue(firstElement.dataValue);
+        const secondValue = parseValue(secondElement?.dataValue);
+        const difference = (typeof firstValue === 'number' && typeof secondValue === 'number') ? firstValue - secondValue : 'N/A';
 
         return {
             dataName: firstElement.dataName, // dataname is same for both
+            firstValue: typeof firstValue === 'boolean' ? String(firstValue) : firstValue,
+            secondValue: typeof secondValue === 'boolean' ? String(secondValue) : secondValue,
+            difference: difference,
+        };
+    });
+
+    console.log("TEST: ", first.inspections)
+    const performanceComparisonData = getPerformanceIndicators(first.inspections[0].elements).map(firstInspection => {
+        const secondInspection = getPerformanceIndicators(second.inspections[0].elements).find(element =>
+            element.dataName === firstInspection.dataName
+        );
+
+        const firstValue = parseValue(firstInspection.dataValue);
+        const secondValue = parseValue(secondInspection.dataValue);
+        const difference = (typeof firstValue === 'number' && typeof secondValue === 'number') ? firstValue - secondValue : 'N/A';
+
+        return {
+            dataName: firstInspection.dataName, // name for both is same
             firstValue: firstValue,
             secondValue: secondValue,
-            difference: firstValue - secondValue,
-            percentDifference: firstValue !== 0 ? ((secondValue - firstValue) / firstValue * 100).toFixed(1) : 'N/A'
-        }
+            difference: difference, 
+        };
+    });
+
+    console.log(performanceComparisonData);
+
+    const firstIndicators = getPerformanceIndicators(first.inspections[0].elements);
+    const secondIndicators = getPerformanceIndicators(second.inspections[0].elements);
+    const comparisonRatios = getRatios(firstIndicators).map(firstRatio => {
+        const secondRatios = getRatios(secondIndicators).find(ratio =>
+            ratio.dataName === firstRatio.dataName
+        );
+
+        return {
+            dataName: firstRatio.dataName, // same for both
+            firstValue: firstRatio.dataValue,
+            secondValue: secondRatios.dataValue,
+            min: firstRatio.min // same for both
+        };
     });
 
     return (
         <Modal onClose={handleCloseComp}>
-            <ModalTitle>Comparison</ModalTitle>
+            <ModalTitle>Comparing</ModalTitle>
 
             <ModalContent>
-                <Box>
-                    <h3>{first.name} - {second.name}</h3>
-                    {comparisonData.map((data, index) => (
-                        <Box key={index} style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            marginBottom: '8px',
-                        }}>
-                            <p>{data.dataName}</p>
+                <TabBar>
+                    <Tab selected={selected === 'inspection'} onClick={() => setSelected('inspection')}>Inspection</Tab>
+                    <Tab selected={selected === 'performance'} onClick={() => setSelected('performance')}>Performance</Tab>
+                    <Tab selected={selected === 'ratios'} onClick={() => setSelected('ratios')}>Indicator Ratio</Tab>
+                </TabBar>
 
-                            {data.firstValue > data.secondValue && 
-                            <Box style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                                <Tag positive>{data.firstValue}</Tag>
-                                <Tag negative>{data.secondValue}</Tag>
-                            </Box>
-                            }    
+                {selected === 'inspection' && (
+                    <DataTable>
+                        <DataTableHead>
+                            <DataTableRow>
+                                <DataTableColumnHeader>Inspection element</DataTableColumnHeader>
+                                <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
+                                <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
+                                <DataTableColumnHeader>Difference</DataTableColumnHeader>
+                            </DataTableRow>
+                        </DataTableHead>
 
-                            {data.firstValue < data.secondValue && 
-                            <>
-                                <Tag negative>{data.firstValue}</Tag>
-                                <Tag positive>{data.secondValue}</Tag>
-                            </>
-                            }    
-                            {data.firstValue === data.secondValue && 
-                            <>
-                                <Tag neutral>{data.firstValue}</Tag>
-                                <Tag neutral>{data.secondValue}</Tag>
-                            </>
-                            }
-                        </Box>
-                    ))}
-                </Box>
+                        <DataTableBody>
+                            {comparisonData.map((data, index) => 
+                                <DataTableRow key={index}>
+                                    <DataTableCell staticStyle>{data.dataName}</DataTableCell>
+                                    <DataTableCell staticStyle>{data.firstValue}</DataTableCell>
+                                    <DataTableCell staticStyle>{data.secondValue}</DataTableCell>
+                                    <DataTableCell staticStyle>
+                                        {typeof data.difference === 'number' ? (
+                                            data.difference > 0 ? (
+                                                <Tag positive>{data.difference}</Tag>
+                                            ) : (
+                                                <Tag negative>{data.difference}</Tag>
+                                            )
+                                        ) : (
+                                            <Tag neutral>{data.difference}</Tag>
+                                        )}
+                                    </DataTableCell>
+                                </DataTableRow> 
+                            )}
+                        </DataTableBody>
+                    </DataTable>
+                )}
+
+                {selected === 'performance' && (
+                        <DataTable>
+                            <DataTableHead>
+                                <DataTableRow>
+                                    <DataTableColumnHeader>Performance Indicator</DataTableColumnHeader>
+                                    <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
+                                    <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
+                                    <DataTableColumnHeader>Difference</DataTableColumnHeader>
+                                </DataTableRow>
+                            </DataTableHead>
+
+                            <DataTableBody>
+                                {performanceComparisonData.map((data, index) => 
+                                    <DataTableRow key={index}>
+                                        <DataTableCell staticStyle>{data.dataName}</DataTableCell>
+                                        <DataTableCell staticStyle>{data.firstValue}</DataTableCell>
+                                        <DataTableCell staticStyle>{data.secondValue}</DataTableCell>
+                                        <DataTableCell staticStyle>
+                                            {typeof data.difference === 'number' ? (
+                                                data.difference > 0 ? (
+                                                    <Tag positive>{data.difference}</Tag>
+                                                ) : (
+                                                    <Tag negative>{data.difference}</Tag>
+                                                )
+                                            ) : (
+                                                <Tag neutral>{data.difference}</Tag>
+                                            )}
+                                        </DataTableCell>
+                                    </DataTableRow>
+                                )}
+                            </DataTableBody>
+                        </DataTable>
+                )}
+
+                {selected === 'ratios' && (
+                        <DataTable>
+                            <DataTableHead>
+                                <DataTableRow>
+                                    <DataTableColumnHeader>Ratio</DataTableColumnHeader>
+                                    <DataTableColumnHeader>Minimun ratio</DataTableColumnHeader>
+                                    <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
+                                    <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
+                                </DataTableRow>
+                            </DataTableHead>
+
+                            <DataTableBody>
+                                {comparisonRatios.map((data, index) => 
+                                    <DataTableRow key={index}>
+                                        <DataTableCell staticStyle>{data.dataName}</DataTableCell>
+                                        <DataTableCell staticStyle>1:{data.min}</DataTableCell>
+                                        <DataTableCell staticStyle>
+                                            {data.firstValue >= data.min ? (
+                                                <Tag positive>{data.firstValue}</Tag>
+                                            ) : (
+                                                <Tag negative>{data.firstValue}</Tag>
+                                            )}
+                                        </DataTableCell>
+                                        <DataTableCell staticStyle>
+                                            {data.secondValue >= data.min ? (
+                                                <Tag positive>{data.secondValue}</Tag>
+                                            ) : (
+                                                <Tag negative>{data.secondValue}</Tag>
+                                            )}
+                                        </DataTableCell>
+                                    </DataTableRow>
+                                )}
+                            </DataTableBody>
+                        </DataTable>
+                )}
             </ModalContent>
             <ModalActions>
                 <ButtonStrip>
@@ -290,6 +442,7 @@ function DashboardContent({ eventsData }) {
     const [textbooks, setTextbooks] = useState(0);
     const [toilets, setToilets] = useState(0);
     const [classrooms, setClassroom] = useState(0);
+    const [selected, setSelected] = useState('inspection');
 
     const handleOpen = (inspection, name) => {
         setSelectedInspection(inspection);
@@ -404,7 +557,7 @@ function DashboardContent({ eventsData }) {
 
     return (
         <>
-            <h1>Dashboard</h1> 
+            <h1 style={{ marginLeft: '16px' }}>Dashboard</h1> 
 
              <DataTable>
                 <DataTableHead>
@@ -414,7 +567,6 @@ function DashboardContent({ eventsData }) {
                         <DataTableColumnHeader>Latest</DataTableColumnHeader>
                         <DataTableColumnHeader>Number of inspections</DataTableColumnHeader>
                         <DataTableColumnHeader>Action</DataTableColumnHeader>
-                        <DataTableColumnHeader>Status</DataTableColumnHeader>
                     </DataTableRow>
                 </DataTableHead>
 
@@ -436,8 +588,8 @@ function DashboardContent({ eventsData }) {
                                     </DataTableHead>
 
                                     <DataTableBody>
-                                        {data.inspections.map((inspection, key) => 
-                                            <DataTableRow key={key}>
+                                        {data.inspections.map((inspection, index) => 
+                                            <DataTableRow key={index}>
                                                 <DataTableCell staticStyle>{inspection.createdBy.username}</DataTableCell>
                                                 <DataTableCell staticStyle>{inspection.occurredAt.split('T')[0]}</DataTableCell>
                                                 <DataTableCell staticStyle>{inspection.status}</DataTableCell>
@@ -467,15 +619,12 @@ function DashboardContent({ eventsData }) {
                                     </FlyoutMenu>
                                 }>Compare with</DropdownButton>
                             </DataTableCell>
-                            <DataTableCell staticStyle>
-                                <Tag neutral>Neutral</Tag>
-                            </DataTableCell>
                         </DataTableRow>
                     ))}
                 </DataTableBody>
             </DataTable>
 
-            {selectedSchool && selectedComp && compare(selectedSchool, selectedComp, handleCloseComp)}
+            {selectedSchool && selectedComp && compare(selectedSchool, selectedComp, handleCloseComp, selected, setSelected)}
             
             {selectedInspection && (
                 <Modal onClose={handleClose}>
