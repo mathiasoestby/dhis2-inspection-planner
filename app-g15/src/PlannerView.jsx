@@ -239,7 +239,7 @@ function PlannerTable({
                             filter={
                                 <SingleSelect
                                     dense
-                                    selected={districtFilter}
+                                    selected={allDistricts.includes(districtFilter) ? districtFilter : "all"}
                                     onChange={({ selected }) => {
                                         setDistrictFilter(selected);
                                         setPage(1);
@@ -331,6 +331,7 @@ function PlannerTable({
                             <DataTableCell
                                 fixed
                                 left="0"
+                                width="22%"
                                 className={styles.stickyNameCell}
                             >
                                 {school.name}
