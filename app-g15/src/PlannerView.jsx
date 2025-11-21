@@ -161,15 +161,13 @@ export default function PlannerView({ onStartInspection }) {
         filteredSchools = filteredSchools.filter((s) => s.status === statusFilter);
     }
 
-    if (inspectionSort === "asc") {
-        filteredSchools = [...filteredSchools].sort(
-            (a, b) => new Date(a.lastInspection) - new Date(b.lastInspection)
-        );
-    }
-    if (inspectionSort === "desc") {
-        filteredSchools = [...filteredSchools].sort(
-            (a, b) => new Date(b.lastInspection) - new Date(a.lastInspection)
-        );
+    if (inspectionSort !== "none") {
+        filteredSchools = [...filteredSchools].sort((a, b) => {
+            if (a.lastInspection === "Not inspected") return 1;
+            if (b.lastInspection === "Not inspected") return -1;
+            const diff = new Date(a.lastInspection) - new Date(b.lastInspection);
+            return inspectionSort === "asc" ? diff : -diff;
+        });
     }
 
     const currentPageSchools = filteredSchools.slice(
