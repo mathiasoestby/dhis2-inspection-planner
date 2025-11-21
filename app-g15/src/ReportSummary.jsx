@@ -140,46 +140,47 @@ export default function ReportSummary({ summary, onDone }) {
                 </Box>
 
                 <Divider margin="0px 0" />
-
-                
+   
                 {/* --- Calculated ratios --- */}
                 <h4 style={{ marginBottom: "12px" }}>Calculated ratios</h4>
-                <Card padding="20px" background="#fafafa">
-                    <DataTable>
-                        <DataTableHead>
-                            <DataTableRow>
-                                <DataTableColumnHeader>Indicator</DataTableColumnHeader>
-                                <DataTableColumnHeader>Value</DataTableColumnHeader>
-                                <DataTableColumnHeader>Standard</DataTableColumnHeader>
-                                <DataTableColumnHeader>Status</DataTableColumnHeader>
-                            </DataTableRow>
-                        </DataTableHead>
-                        <DataTableBody>
-                            {indicators.map((ind) => {
-                                const value =
-                                    ratios[ind.key] !== undefined
-                                        ? ratios[ind.key].toFixed(2)
-                                        : "—"
-                                const isOk = checks[ind.key]
-                                return (
-                                    <DataTableRow key={ind.key}>
-                                        <DataTableCell>{ind.label}</DataTableCell>
-                                        <DataTableCell>{value}</DataTableCell>
-                                        <DataTableCell>{ind.unit}</DataTableCell>
-                                        <DataTableCell>
-                                            {isOk ? (
-                                                <Tag positive>Meets standard</Tag>
-                                            ) : (
-                                                <Tag negative>Below standard</Tag>
-                                            )}
-                                        </DataTableCell>
-                                    </DataTableRow>
-                                )
-                            })}
-                        </DataTableBody>
-                    </DataTable>
-                </Card>
+                <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
+                    <Card padding="20px" background="#fafafa">
+                        <DataTable>
+                            <DataTableHead>
+                                <DataTableRow>
+                                    <DataTableColumnHeader>Indicator</DataTableColumnHeader>
+                                    <DataTableColumnHeader>Value</DataTableColumnHeader>
+                                    <DataTableColumnHeader>Standard</DataTableColumnHeader>
+                                    <DataTableColumnHeader>Status</DataTableColumnHeader>
+                                </DataTableRow>
+                            </DataTableHead>
+                            <DataTableBody>
+                                {indicators.map((ind) => {
+                                    const value =
+                                        ratios[ind.key] !== undefined
+                                            ? ratios[ind.key].toFixed(2)
+                                            : "—"
+                                    const isOk = checks[ind.key]
+                                    return (
+                                        <DataTableRow key={ind.key}>
+                                            <DataTableCell>{ind.label}</DataTableCell>
+                                            <DataTableCell>{value}</DataTableCell>
+                                            <DataTableCell>{ind.unit}</DataTableCell>
+                                            <DataTableCell>
+                                                {isOk ? (
+                                                    <Tag positive>Meets standard</Tag>
+                                                ) : (
+                                                    <Tag negative>Below standard</Tag>
+                                                )}
+                                            </DataTableCell>
+                                        </DataTableRow>
+                                    )
+                                })}
+                            </DataTableBody>
+                        </DataTable>
+                    </Card>
 
+                </div>
                 {/* Recommendations */}
                 <Box marginTop="36px">
                     <h4 style={{ marginBottom: "12px" }}>Recommendations</h4>
