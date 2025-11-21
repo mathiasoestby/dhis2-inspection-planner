@@ -103,14 +103,13 @@ const getPerformanceIndicators = (inspectionElements) => {
             classroomCount += parseInt(element.dataValue);
         }
 
-        if (element.dataName === 'Actual amount of searts') {
+        if (element.dataName === 'Actual amount of seats') {
             seatCount += parseInt(element.dataValue);
         }
 
         if (element.dataName === 'Learners') {
             learnerCount += parseInt(element.dataValue);
         }
-
     });
 
     return [
@@ -215,28 +214,28 @@ const getRatios = (indicators) => {
     return [
         {
             dataName: 'Seat-to-learner ratio',
-            min: 1,
-            dataValue: indicators.find(i => i.dataName === 'Seats').dataValue / indicators.find(i => i.dataName === 'Learners'),
+            min: 1.0,
+            dataValue: (indicators.find(i => i.dataName === 'Seats').dataValue / indicators.find(i => i.dataName === 'Learners').dataValue).toFixed(1),
         },
         {
             dataName: 'Textbook-to-learner ratio',
-            min: 1,
-            dataValue: indicators.find(i => i.dataName === 'Textbooks acorss all levels and subjects').dataValue / indicators.find(i => i.dataName === 'Learners'),
+            min: 1.0,
+            dataValue: (indicators.find(i => i.dataName === 'Textbooks across all levels and subjects').dataValue / indicators.find(i => i.dataName === 'Learners').dataValue).toFixed(1),
         },
         {
             dataName: 'Learner-to-classroom ratio',
-            min: 1,
-            dataValue: indicators.find(i => i.dataName === 'Learners').dataValue / indicators.find(i => i.dataName === 'Classrooms'),
+            min: 53.0,
+            dataValue: (indicators.find(i => i.dataName === 'Learners').dataValue / indicators.find(i => i.dataName === 'Classrooms').dataValue).toFixed(1),
         },
         {
             dataName: 'Learner-to-teacher ratio',
-            min: 1,
-            dataValue: indicators.find(i => i.dataName === 'Learners').dataValue / indicators.find(i => i.dataName === 'Teachers across all levels'),
+            min: 45.0,
+            dataValue: (indicators.find(i => i.dataName === 'Learners').dataValue / indicators.find(i => i.dataName === 'Teachers across all levels').dataValue).toFixed(1),
         },
         {
             dataName: 'Learner-to-toilet ratio',
-            min: 1,
-            dataValue: indicators.find(i => i.dataName === 'Learners').dataValue / indicators.find(i => i.dataName === 'Toilets'),
+            min: 25.0,
+            dataValue: (indicators.find(i => i.dataName === 'Learners').dataValue / indicators.find(i => i.dataName === 'Toilets').dataValue).toFixed(1),
         },
     ]
 };
@@ -260,7 +259,6 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
         const firstValue = parseValue(firstElement.dataValue);
         const secondValue = parseValue(secondElement?.dataValue);
         const difference = (typeof firstValue === 'number' && typeof secondValue === 'number') ? firstValue - secondValue : 'N/A';
-        const isPositiveDiff = (typeof firstValue === 'number' && typeof secondValue === 'number' && firstValue > secondValue) ? true : false; 
 
         return {
             dataName: firstElement.dataName, // dataname is same for both
@@ -279,7 +277,6 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
         const firstValue = parseValue(firstInspection.dataValue);
         const secondValue = parseValue(secondInspection.dataValue);
         const difference = (typeof firstValue === 'number' && typeof secondValue === 'number') ? firstValue - secondValue : 'N/A';
-        const isPositiveDiff = (typeof firstValue === 'number' && typeof secondValue === 'number' && firstValue > secondValue) ? true : false; 
 
         return {
             dataName: firstInspection.dataName, // name for both is same
@@ -291,14 +288,30 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
 
     console.log(performanceComparisonData);
 
+    const firstIndicators = getPerformanceIndicators(first.inspections[0].elements);
+    const secondIndicators = getPerformanceIndicators(second.inspections[0].elements);
+    const comparisonRatios = getRatios(firstIndicators).map(firstRatio => {
+        const secondRatios = getRatios(secondIndicators).find(ratio =>
+            ratio.dataName === firstRatio.dataName
+        );
+
+        return {
+            dataName: firstRatio.dataName, // same for both
+            firstValue: firstRatio.dataValue,
+            secondValue: secondRatios.dataValue,
+            min: firstRatio.min // same for both
+        };
+    });
+
     return (
         <Modal onClose={handleCloseComp}>
-            <ModalTitle>Comparison</ModalTitle>
+            <ModalTitle>Comparing</ModalTitle>
 
             <ModalContent>
                 <TabBar>
                     <Tab selected={selected === 'inspection'} onClick={() => setSelected('inspection')}>Inspection</Tab>
                     <Tab selected={selected === 'performance'} onClick={() => setSelected('performance')}>Performance</Tab>
+                    <Tab selected={selected === 'ratios'} onClick={() => setSelected('ratios')}>Indicator Ratio</Tab>
                 </TabBar>
 
                 {selected === 'inspection' && (
@@ -357,6 +370,40 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
                                                 )
                                             ) : (
                                                 <Tag neutral>{data.difference}</Tag>
+                                            )}
+                                        </DataTableCell>
+                                    </DataTableRow>
+                                )}
+                            </DataTableBody>
+                        </DataTable>
+                )}
+
+                {selected === 'ratios' && (
+                        <DataTable>
+                            <DataTableBody>
+                                <DataTableColumnHeader>Ratio</DataTableColumnHeader>
+                                <DataTableColumnHeader>Minimun ratio</DataTableColumnHeader>
+                                <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
+                                <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
+                            </DataTableBody>
+
+                            <DataTableBody>
+                                {comparisonRatios.map((data, index) => 
+                                    <DataTableRow key={index}>
+                                        <DataTableCell staticStyle>{data.dataName}</DataTableCell>
+                                        <DataTableCell staticStyle>1:{data.min}</DataTableCell>
+                                        <DataTableCell staticStyle>
+                                            {data.firstValue >= data.min ? (
+                                                <Tag positive>{data.firstValue}</Tag>
+                                            ) : (
+                                                <Tag negative>{data.firstValue}</Tag>
+                                            )}
+                                        </DataTableCell>
+                                        <DataTableCell staticStyle>
+                                            {data.secondValue >= data.min ? (
+                                                <Tag positive>{data.secondValue}</Tag>
+                                            ) : (
+                                                <Tag negative>{data.secondValue}</Tag>
                                             )}
                                         </DataTableCell>
                                     </DataTableRow>
