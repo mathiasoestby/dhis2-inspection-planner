@@ -1,6 +1,3 @@
-// PlannerView.jsx – Final Clean Version (No syntax errors)
-// DHIS2 SingleSelect filters + sticky pagination + improved UX
-
 import React, { useEffect, useState } from "react";
 import styles from "./PlannerView.module.css";
 import { useDataQuery } from "@dhis2/app-runtime";
@@ -57,15 +54,8 @@ const inspectionsQuery = {
 export default function PlannerView({ onStartInspection }) {
     // State
     const [filter, setFilter] = useState("all");
-    const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(PAGE_SIZE);
     const [search, setSearch] = useState("");
     const [debouncedSearch, setDebouncedSearch] = useState(search);
-
-    // Column filters
-    const [districtFilter, setDistrictFilter] = useState("all");
-    const [statusFilter, setStatusFilter] = useState("all");
-    const [inspectionSort, setInspectionSort] = useState("none");
 
     // Queries
     const {
@@ -126,7 +116,7 @@ export default function PlannerView({ onStartInspection }) {
         return "OK";
     };
 
-    // Map cluster → rows
+    // Map cluster -> rows
     const rawSchoolData = clusterData?.children?.organisationUnits || [];
     const mappedSchoolUnits = rawSchoolData.map((child) => {
         const lastEvent = inspectionsByOrg[child.id]?.[0];
@@ -145,45 +135,15 @@ export default function PlannerView({ onStartInspection }) {
 
     if (filter !== "all") {
         filteredSchools = filteredSchools.filter(
-            (s) => s.status.toLowerCase() === filter
+            (school) => school.status.toLowerCase() === filter
         );
     }
 
     if (debouncedSearch) {
-        filteredSchools = filteredSchools.filter((s) =>
-            s.name.toLowerCase().includes(debouncedSearch.toLowerCase())
+        filteredSchools = filteredSchools.filter((school) =>
+            school.name.toLowerCase().includes(debouncedSearch.toLowerCase())
         );
     }
-
-    if (districtFilter !== "all") {
-        filteredSchools = filteredSchools.filter(
-            (s) => s.parent === districtFilter
-        );
-    }
-
-    if (statusFilter !== "all") {
-        filteredSchools = filteredSchools.filter(
-            (s) => s.status === statusFilter
-        );
-    }
-
-    if (inspectionSort !== "none") {
-        filteredSchools = [...filteredSchools].sort((a, b) => {
-            if (a.lastInspection === "Not inspected") return 1;
-            if (b.lastInspection === "Not inspected") return -1;
-            const diff =
-                new Date(a.lastInspection) - new Date(b.lastInspection);
-            return inspectionSort === "asc" ? diff : -diff;
-        });
-    }
-
-    const currentPageSchools = filteredSchools.slice(
-        pageSize * (page - 1),
-        pageSize * page
-    );
-
-    const totalElements = filteredSchools.length;
-    const totalPages = Math.ceil(totalElements / pageSize);
 
     return (
         <div className={styles.container}>
@@ -201,7 +161,6 @@ export default function PlannerView({ onStartInspection }) {
                                 prefixIcon={<IconSearch16 />}
                                 onChange={({ value }) => {
                                     setSearch(value);
-                                    setPage(1);
                                 }}
                             />
                         </Box>
@@ -209,38 +168,13 @@ export default function PlannerView({ onStartInspection }) {
                             marginTop={spacers.dp16}
                             marginBottom={spacers.dp16}
                         />
-                        {/* Table */}
                         <PlannerTable
-                            schools={currentPageSchools}
+                            schools={filteredSchools}
                             fetchingCluster={fetchingCluster}
                             fetchingInspections={fetchingInspections}
                             error={errorInspections}
                             onStartInspection={onStartInspection}
-                            districtFilter={districtFilter}
-                            setDistrictFilter={setDistrictFilter}
-                            statusFilter={statusFilter}
-                            setStatusFilter={setStatusFilter}
-                            inspectionSort={inspectionSort}
-                            setInspectionSort={setInspectionSort}
-                            allDistricts={Array.from(
-                                new Set(mappedSchoolUnits.map((s) => s.parent))
-                            )}
                         />
-                        {/* Sticky pagination */}
-                        <Box className={styles.paginationContainer}>
-                            <Pagination
-                                page={page}
-                                pageCount={totalPages}
-                                pageSize={pageSize}
-                                total={totalElements}
-                                pageSizes={["5", "10", "20", "50"]}
-                                onPageChange={setPage}
-                                onPageSizeChange={(size) => {
-                                    setPageSize(size);
-                                    setPage(1);
-                                }}
-                            />
-                        </Box>
                     </div>
                 </Card>
             </Box>
@@ -254,16 +188,43 @@ function PlannerTable({
     error,
     fetchingInspections,
     fetchingCluster,
-    districtFilter,
-    setDistrictFilter,
-    statusFilter,
-    setStatusFilter,
-    inspectionSort,
-    setInspectionSort,
-    allDistricts,
 }) {
+    const [districtFilter, setDistrictFilter] = useState("all");
+    const [statusFilter, setStatusFilter] = useState("all");
+    const [inspectionSort, setInspectionSort] = useState("none");
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(PAGE_SIZE);
+
+    const allDistricts = Array.from(new Set(schools.map((s) => s.parent)));
+
+    // Apply table-local filters and sort
+    let tableSchools = schools;
+    if (districtFilter !== "all") {
+        tableSchools = tableSchools.filter((s) => s.parent === districtFilter);
+    }
+    if (statusFilter !== "all") {
+        tableSchools = tableSchools.filter((s) => s.status === statusFilter);
+    }
+    if (inspectionSort !== "none") {
+        tableSchools = [...tableSchools].sort((a, b) => {
+            if (a.lastInspection === "Not inspected") return 1;
+            if (b.lastInspection === "Not inspected") return -1;
+            const diff = new Date(a.lastInspection) - new Date(b.lastInspection);
+            return inspectionSort === "asc" ? diff : -diff;
+        });
+    }
+
+    const totalElements = tableSchools.length;
+    const totalPages = Math.ceil(totalElements / pageSize) || 1;
+    const currentPageSchools = tableSchools.slice(
+        pageSize * (page - 1),
+        pageSize * page
+    );
+
     return (
+        <>
         <DataTable scrollWidth="100%">
+            {/* Table header */}
             <DataTableHead>
                 <DataTableRow>
                     <DataTableColumnHeader fixed left="0" width="22%">
@@ -281,9 +242,10 @@ function PlannerTable({
                             <SingleSelect
                                 dense
                                 selected={districtFilter}
-                                onChange={({ selected }) =>
-                                    setDistrictFilter(selected)
-                                }
+                                onChange={({ selected }) => {
+                                    setDistrictFilter(selected);
+                                    setPage(1);
+                                }}
                                 placeholder="Filter"
                             >
                                 <SingleSelectOption label="All" value="all" />
@@ -324,44 +286,37 @@ function PlannerTable({
                             if (statusFilter === "all")
                                 setStatusFilter("Critical");
                             else setStatusFilter("all");
+                            setPage(1);
                         }}
                         filter={
                             <SingleSelect
                                 dense
                                 selected={statusFilter}
-                                onChange={({ selected }) =>
-                                    setStatusFilter(selected)
-                                }
+                                onChange={({ selected }) => {
+                                    setStatusFilter(selected);
+                                    setPage(1);
+                                }}
                                 placeholder="Filter"
                             >
-                                <SingleSelectOption label="All" value="all" />
-                                <SingleSelectOption
-                                    label="Critical"
-                                    value="Critical"
-                                />
-                                <SingleSelectOption
-                                    label="Overdue"
-                                    value="Overdue"
-                                />
-                                <SingleSelectOption
-                                    label="Incomplete"
-                                    value="Incomplete"
-                                />
-                                <SingleSelectOption label="OK" value="OK" />
+                                {["all", "Critical", "Overdue", "Incomplete", "OK"].map((status) => (
+                                    <SingleSelectOption
+                                        key={status}
+                                        label={status.charAt(0).toUpperCase() + status.slice(1)}
+                                        value={status}
+                                    />
+                                ))}
                             </SingleSelect>
                         }
                     >
                         Status
                     </DataTableColumnHeader>
-
-                    {/* ACTION */}
                     <DataTableColumnHeader>Action</DataTableColumnHeader>
                 </DataTableRow>
             </DataTableHead>
 
-            {/* TABLE BODY */}
+            {/* Table body */}
             <DataTableBody loading={fetchingCluster}>
-                {schools.map((school) => (
+                {currentPageSchools.map((school) => (
                     <DataTableRow key={school.id}>
                         <DataTableCell
                             fixed
@@ -401,5 +356,21 @@ function PlannerTable({
                 ))}
             </DataTableBody>
         </DataTable>
+        {/* Pagination */}
+        <Box className={styles.paginationContainer}>
+            <Pagination
+                page={page}
+                pageCount={totalPages}
+                pageSize={pageSize}
+                total={totalElements}
+                pageSizes={["5", "10", "20", "50"]}
+                onPageChange={setPage}
+                onPageSizeChange={(size) => {
+                    setPageSize(size);
+                    setPage(1);
+                }}
+            />
+        </Box>
+        </>
     );
 }
