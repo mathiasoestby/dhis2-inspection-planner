@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react"
 import { Provider } from "@dhis2/app-runtime"
-import { CssReset, TabBar, Tab, Box } from "@dhis2/ui"
+import { CssReset, TabBar, Tab, Box, CssVariables } from "@dhis2/ui"
 
 import PlannerView from "./PlannerView"
 import InspectionForm from "./InspectionForm"
@@ -177,6 +177,7 @@ export default function App() {
     return (
         <Provider config={runtimeConfig}>
             <CssReset />
+            <CssVariables colors spacers />
             <AppContent />
         </Provider>
     )

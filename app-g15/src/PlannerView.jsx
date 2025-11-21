@@ -2,12 +2,12 @@
 // DHIS2 SingleSelect filters + sticky pagination + improved UX
 
 import React, { useEffect, useState } from "react";
+import styles from "./PlannerView.module.css";
 import { useDataQuery } from "@dhis2/app-runtime";
 import {
     Box,
     Button,
     Card,
-    Chip,
     CircularLoader,
     DataTable,
     DataTableHead,
@@ -22,8 +22,6 @@ import {
     Pagination,
     SingleSelect,
     SingleSelectOption,
-    Input,
-    colors,
     spacers,
     IconSearch16,
 } from "@dhis2/ui";
@@ -74,13 +72,13 @@ export default function PlannerView({ onStartInspection }) {
         loading: loadingCluster,
         error: errorCluster,
         data: clusterData,
-        fetching: fetchingCluster
+        fetching: fetchingCluster,
     } = useDataQuery(clusterQuery);
 
     const {
         error: errorInspections,
         data: inspectionsData,
-        fetching: fetchingInspections
+        fetching: fetchingInspections,
     } = useDataQuery(inspectionsQuery);
 
     // Debounce search
@@ -115,7 +113,8 @@ export default function PlannerView({ onStartInspection }) {
     // Status logic
     const computeStatus = (lastInspection) => {
         if (!lastInspection) return "Critical";
-        if (lastInspection.status?.toLowerCase() === "active") return "Incomplete";
+        if (lastInspection.status?.toLowerCase() === "active")
+            return "Incomplete";
 
         if (lastInspection.occurredAt) {
             const days = Math.floor(
@@ -135,7 +134,8 @@ export default function PlannerView({ onStartInspection }) {
             id: child.id,
             name: child.name,
             parent: child.parent?.name || "N/A",
-            lastInspection: lastEvent?.occurredAt.split('T')[0] || "Not inspected",
+            lastInspection:
+                lastEvent?.occurredAt.split("T")[0] || "Not inspected",
             status: computeStatus(lastEvent),
         };
     });
@@ -144,8 +144,8 @@ export default function PlannerView({ onStartInspection }) {
     let filteredSchools = mappedSchoolUnits;
 
     if (filter !== "all") {
-        filteredSchools = filteredSchools.filter((s) =>
-            s.status.toLowerCase() === filter
+        filteredSchools = filteredSchools.filter(
+            (s) => s.status.toLowerCase() === filter
         );
     }
 
@@ -156,18 +156,23 @@ export default function PlannerView({ onStartInspection }) {
     }
 
     if (districtFilter !== "all") {
-        filteredSchools = filteredSchools.filter((s) => s.parent === districtFilter);
+        filteredSchools = filteredSchools.filter(
+            (s) => s.parent === districtFilter
+        );
     }
 
     if (statusFilter !== "all") {
-        filteredSchools = filteredSchools.filter((s) => s.status === statusFilter);
+        filteredSchools = filteredSchools.filter(
+            (s) => s.status === statusFilter
+        );
     }
 
     if (inspectionSort !== "none") {
         filteredSchools = [...filteredSchools].sort((a, b) => {
             if (a.lastInspection === "Not inspected") return 1;
             if (b.lastInspection === "Not inspected") return -1;
-            const diff = new Date(a.lastInspection) - new Date(b.lastInspection);
+            const diff =
+                new Date(a.lastInspection) - new Date(b.lastInspection);
             return inspectionSort === "asc" ? diff : -diff;
         });
     }
@@ -181,69 +186,65 @@ export default function PlannerView({ onStartInspection }) {
     const totalPages = Math.ceil(totalElements / pageSize);
 
     return (
-        <Box padding={spacers.dp24} background={colors.grey100} height="100%" overflowY="auto">
-            <Card padding={spacers.dp24}>
-                {/* Filter chips + Search */}
-                <Box display="flex" justify="space-between" alignItems="center" marginBottom={spacers.dp16}>
-                            <Divider margin="10px 0" />
-                    <InputField
-                        label="Search schools"
-                        placeholder="Type to filter by name..."
-                        value={search}
-                        dense
-                        width="260px"
-                        prefixIcon={<IconSearch16 />}
-                        onChange={({ value }) => {
-                            setSearch(value);
-                            setPage(1);
-                        }}
-                    />
-                </Box>
+        <div className={styles.container}>
+            <Box height="100%">
+                <Card>
+                    <div className={styles.inner}>
+                        {/* Filter chips + Search */}
 
-                <Divider margin={`${spacers.dp16} 0`} />
-
-                {/* Table */}
-                <PlannerTable
-                    schools={currentPageSchools}
-                    fetchingCluster={fetchingCluster}
-                    fetchingInspections={fetchingInspections}
-                    error={errorInspections}
-                    onStartInspection={onStartInspection}
-                    districtFilter={districtFilter}
-                    setDistrictFilter={setDistrictFilter}
-                    statusFilter={statusFilter}
-                    setStatusFilter={setStatusFilter}
-                    inspectionSort={inspectionSort}
-                    setInspectionSort={setInspectionSort}
-                    allDistricts={Array.from(new Set(mappedSchoolUnits.map((s) => s.parent)))}
-                />
-
-                {/* Sticky pagination */}
-                <Box
-                    marginTop={spacers.dp24}
-                    display="flex"
-                    justify="center"
-                    position="fixed"
-                    bottom={0}
-                    width="100%"
-                    background={colors.white}
-                    padding={spacers.dp8}
-                >
-                    <Pagination
-                        page={page}
-                        pageCount={totalPages}
-                        pageSize={pageSize}
-                        total={totalElements}
-                        pageSizes={["5", "10", "20", "50"]}
-                        onPageChange={setPage}
-                        onPageSizeChange={(size) => {
-                            setPageSize(size);
-                            setPage(1);
-                        }}
-                    />
-                </Box>
-            </Card>
-        </Box>
+                        <Box>
+                            <InputField
+                                label="Search schools"
+                                placeholder="Type to filter by name..."
+                                value={search}
+                                dense
+                                prefixIcon={<IconSearch16 />}
+                                onChange={({ value }) => {
+                                    setSearch(value);
+                                    setPage(1);
+                                }}
+                            />
+                        </Box>
+                        <Divider
+                            marginTop={spacers.dp16}
+                            marginBottom={spacers.dp16}
+                        />
+                        {/* Table */}
+                        <PlannerTable
+                            schools={currentPageSchools}
+                            fetchingCluster={fetchingCluster}
+                            fetchingInspections={fetchingInspections}
+                            error={errorInspections}
+                            onStartInspection={onStartInspection}
+                            districtFilter={districtFilter}
+                            setDistrictFilter={setDistrictFilter}
+                            statusFilter={statusFilter}
+                            setStatusFilter={setStatusFilter}
+                            inspectionSort={inspectionSort}
+                            setInspectionSort={setInspectionSort}
+                            allDistricts={Array.from(
+                                new Set(mappedSchoolUnits.map((s) => s.parent))
+                            )}
+                        />
+                        {/* Sticky pagination */}
+                        <Box className={styles.paginationContainer}>
+                            <Pagination
+                                page={page}
+                                pageCount={totalPages}
+                                pageSize={pageSize}
+                                total={totalElements}
+                                pageSizes={["5", "10", "20", "50"]}
+                                onPageChange={setPage}
+                                onPageSizeChange={(size) => {
+                                    setPageSize(size);
+                                    setPage(1);
+                                }}
+                            />
+                        </Box>
+                    </div>
+                </Card>
+            </Box>
+        </div>
     );
 }
 
@@ -259,7 +260,7 @@ function PlannerTable({
     setStatusFilter,
     inspectionSort,
     setInspectionSort,
-    allDistricts
+    allDistricts,
 }) {
     return (
         <DataTable scrollWidth="100%">
@@ -362,7 +363,11 @@ function PlannerTable({
             <DataTableBody loading={fetchingCluster}>
                 {schools.map((school) => (
                     <DataTableRow key={school.id}>
-                        <DataTableCell fixed left="0" background={colors.white}>
+                        <DataTableCell
+                            fixed
+                            left="0"
+                            className={styles.stickyNameCell}
+                        >
                             {school.name}
                         </DataTableCell>
                         <DataTableCell>{school.parent}</DataTableCell>
@@ -377,9 +382,7 @@ function PlannerTable({
                             {school.status === "Critical" && (
                                 <Tag negative>Critical</Tag>
                             )}
-                            {school.status === "Overdue" && (
-                                <Tag>Overdue</Tag>
-                            )}
+                            {school.status === "Overdue" && <Tag>Overdue</Tag>}
                             {school.status === "Incomplete" && (
                                 <Tag neutral>Incomplete</Tag>
                             )}
