@@ -46,6 +46,7 @@ const eventQuery = {
         params: {
             program: 'UxK2o06ScIe', // program id for school inspections
             fields: 'status,orgUnit,occurredAt,createdBy[username],updatedBy[username],dataValues[dataElement,value],notes',
+            order: 'occurredAt:desc',
         }
     }
 }
