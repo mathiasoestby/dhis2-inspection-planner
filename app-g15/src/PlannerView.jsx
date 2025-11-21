@@ -133,9 +133,7 @@ export default function PlannerView({ onStartInspection }) {
             id: child.id,
             name: child.name,
             parent: child.parent?.name || "N/A",
-            lastInspection: lastEvent?.occurredAt
-                ? new Date(lastEvent.occurredAt).toLocaleDateString()
-                : "Not inspected",
+            lastInspection: lastEvent?.occurredAt.split('T')[0] || "Not inspected",
             status: computeStatus(lastEvent),
         };
     });
