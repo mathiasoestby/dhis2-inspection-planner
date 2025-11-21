@@ -14,5 +14,5 @@
 }
 
 .stickyNameCell {
-    background: #ffffff;
+    background-color: var(--colors-white, #ffffff) !important;
 }
