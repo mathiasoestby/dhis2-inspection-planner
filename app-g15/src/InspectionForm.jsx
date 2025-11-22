@@ -20,11 +20,11 @@ import { Field, Form, FormSpy } from "react-final-form"
 
 // -------------------- DHIS2 CONFIG --------------------
 
-// Program + programStage du bruker for inspeksjoner
+// Program and programStage used for inspections
 const TRACKER_PROGRAM_ID = "UxK2o06ScIe"
 const TRACKER_PROGRAM_STAGE_ID = "eJiBjm9Rl7E"
 
-// Mutation for å opprette tracker-event
+// Mutation to create a tracker event
 const EventMutation = {
     resource: "tracker",
     type: "create",
@@ -43,7 +43,7 @@ const EventMutation = {
     }),
 }
 
-// Henter siste inspeksjonsevent for en skole for å pre-fylle
+// Fetches the latest inspection event for a school to prefill
 const latestInspectionQuery = {
     events: {
         resource: "tracker/events",
@@ -57,8 +57,8 @@ const latestInspectionQuery = {
     },
 }
 
-// -------------------- FIELD ↔ DATAELEMENT MAPPING --------------------
-// Hver form-verdi mappes til én dataElement-ID i DHIS2.
+// -------------------- FIELD <-> DATAELEMENT MAPPING --------------------
+// Each form value maps to a dataElement ID in DHIS2.
 
 const FIELD_TO_DE = {
     // Basic info
@@ -94,13 +94,13 @@ const FIELD_TO_DE = {
     yard: "XThfmg6f2oC",
     yardCondition: "JzZfwXtdL6G",
 
-    // Notes – kun lokalt i klienten
+    // Notes – client-side only
     notes: null,
 }
 
 // -------------------- MAPPING-FUNKSJONER --------------------
 
-// DHIS2 Tracker → form values
+// DHIS2 Tracker -> form values
 function mapTrackerValuesToForm(dataValues = []) {
     const mapped = {}
 
@@ -115,7 +115,7 @@ function mapTrackerValuesToForm(dataValues = []) {
     return mapped
 }
 
-// Form values → tracker dataValues[]
+// Form values -> tracker dataValues[]
 function mapFormToTracker(values = {}) {
     const dataValues = []
 
@@ -190,7 +190,7 @@ const ratingOptions = [
     { label: "Strongly agree", value: "5" },
 ]
 
-// Alle numeriske felt – inkludert nye bøker + toaletter
+// All numeric fields – including textbooks + toilets
 const numericFields = [
     "learners",
     "teachers",
@@ -298,7 +298,7 @@ const validateInspection = (values = {}) => {
     return errors
 }
 
-// Syncer form-data opp til parent (Planner) hvis setFormData er satt
+// Sync form data up to parent (Planner) if setFormData is provided
 const FormDataSync = ({ onChange }) => {
     const latestValues = useRef(null)
     return (
@@ -311,7 +311,7 @@ const FormDataSync = ({ onChange }) => {
     )
 }
 
-// Scroll til toppen ved submit-feil
+// Scroll to top on submit error
 const ScrollOnError = ({ targetRef }) => {
     const hasScrolled = useRef(false)
 
@@ -351,7 +351,7 @@ const RatingSelect = ({ name, label }) => (
     </Field>
 )
 
-// -------------------- HOVEDKOMPONENT --------------------
+// -------------------- MAIN COMPONENT --------------------
 
 export default function InspectionForm({ school, onSubmit, formData = {}, setFormData, submitting = false }) {
     const today = new Date().toLocaleDateString()
@@ -380,7 +380,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
         [formData, prefillValues]
     )
 
-    // Prefill: hent siste tracker-event for valgt skole
+    // Prefill: fetch latest tracker event for selected school
     useEffect(() => {
         let cancelled = false
         if (!school?.id) {
@@ -454,7 +454,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
         }
     }
 
-    // Notater – kun klient-side
+    // Notes – client-side only
     const handleAddNote = (form, notes = []) => {
         if (!newNote.trim()) return
         const note = { id: Date.now(), text: newNote.trim(), date: new Date().toLocaleString() }
