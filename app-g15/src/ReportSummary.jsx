@@ -13,15 +13,8 @@ import {
     colors,
     spacers,
     elevations,
+    ButtonStrip,
 } from "@dhis2/ui"
-
-/**
- * ReportSummary.jsx
- * -------------------------------------------------------------
- * Integrert versjon med Overall Status + Recommendations.
- * Matcher DashboardModal logikk for status og forslag.
- * -------------------------------------------------------------
- */
 
 const containerStyle = {
     display: 'flex',
@@ -50,7 +43,7 @@ export default function ReportSummary({ summary, onDone }) {
     const { school, reportDate, ratios, ok, submittedAt, values: formValues = {} } = summary
     const today = new Date().toLocaleDateString()
 
-    // Beregn samlet status på nytt (uavhengig av backend)
+    // Recalculate overall status locally (independent of backend)
     const checks = {
         seatPerLearner: ratios?.seatPerLearner >= 1,
         textbookPerLearner: ratios?.textbookPerLearner >= 1,
@@ -60,7 +53,7 @@ export default function ReportSummary({ summary, onDone }) {
     }
     const overallOK = Object.values(checks).every(Boolean)
 
-    // Dynamiske anbefalinger
+    // Dynamic recommendations
     const recommendations = []
     if (!checks.seatPerLearner)
         recommendations.push("Increase available seats or reduce class sizes.")
@@ -130,21 +123,24 @@ export default function ReportSummary({ summary, onDone }) {
                 <Divider margin={`${spacers.dp8} 0`} />
 
                 {/* Overall status */}
-                <Box marginBottom={spacers.dp24}>
+
+                <div style={{ marginBottom: spacers.dp16, fontSize: "1.1rem" }}>
                     <strong>Overall status: </strong>
                     {overallOK ? (
                         <Tag positive>Meets standards</Tag>
                     ) : (
                         <Tag negative>Improvement needed</Tag>
                     )}
-                </Box>
+                </div>
 
                 <Divider margin={`${spacers.dp8} 0`} />
    
                 {/* --- Calculated ratios --- */}
                 <h4 style={{ marginBottom: spacers.dp12 }}>Calculated ratios</h4>
                 <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
-                    <Card padding={spacers.dp24} background={colors.grey100}>
+                
+                    <Card>
+                        <div style={{padding: spacers.dp16, background: colors.grey100}}>
                         <DataTable>
                             <DataTableHead>
                                 <DataTableRow>
@@ -178,6 +174,7 @@ export default function ReportSummary({ summary, onDone }) {
                                 })}
                             </DataTableBody>
                         </DataTable>
+                        </div> 
                     </Card>
 
                 </div>
@@ -195,14 +192,15 @@ export default function ReportSummary({ summary, onDone }) {
 
                 <Divider margin={`${spacers.dp32} 0`} />
 
-                <Box display="flex" justify="flex-end" gap={spacers.dp16}>
+
+                <ButtonStrip>
                     <Button secondary onClick={() => window.history.back()}>
                         Back
                     </Button>
                     <Button primary onClick={onDone}>
                         Proceed to Dashboard
                     </Button>
-                </Box>
+                </ButtonStrip>
             </div>
         </div>
     )

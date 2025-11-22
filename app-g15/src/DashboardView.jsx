@@ -1,5 +1,6 @@
 import { useDataQuery } from '@dhis2/app-runtime'
 import { useState } from 'react'
+import styles from './DashboardView.module.css'
 import {
     DataTable,
     DataTableHead,
@@ -376,7 +377,7 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
                             <DataTableHead>
                                 <DataTableRow>
                                     <DataTableColumnHeader>Ratio</DataTableColumnHeader>
-                                    <DataTableColumnHeader>Minimun ratio</DataTableColumnHeader>
+                                    <DataTableColumnHeader>Minimum ratio</DataTableColumnHeader>
                                     <DataTableColumnHeader>{first.name}</DataTableColumnHeader>
                                     <DataTableColumnHeader>{second.name}</DataTableColumnHeader>
                                 </DataTableRow>
@@ -715,5 +716,14 @@ export default function DashboardView() {
     if (loading) return Loading();
     if (error) return <p>Error: {error.message}</p>;
 
-    return <DashboardContent eventsData={data} />;
+    return (
+        <div className={styles.container}>
+            <Box height="100%">
+                <Card>
+                    <div className={styles.inner}>
+                        <DashboardContent eventsData={data} />
+                    </div>
+                </Card>
+            </Box>
+        </div>);
 }
