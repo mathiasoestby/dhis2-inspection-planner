@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { Provider } from "@dhis2/app-runtime"
 import { CssReset, TabBar, Tab, Box, CssVariables } from "@dhis2/ui"
 
@@ -190,14 +190,11 @@ export function AppContent() {
     // ------------------------------------------------------------
     // TAB UI STATE
     // ------------------------------------------------------------
-    const plannerDisabled = false
     const formDisabled = !selectedSchool
     const summaryDisabled = !summary
-    const dashboardDisabled = false
 
     const tabBar = useMemo(
         () => (
-
             <TabBar>
                 <Tab
                     selected={active === ROUTES.PLANNER}
@@ -236,7 +233,7 @@ export function AppContent() {
     )
 
     return (
-        <Box padding="16px">
+        <Box>
             {tabBar}
 
             {active === ROUTES.PLANNER && (

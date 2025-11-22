@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./PlannerView.module.css";
 import { useDataQuery } from "@dhis2/app-runtime";
 import {
@@ -140,6 +140,8 @@ export default function PlannerView({ onStartInspection }) {
 
     return (
         <div className={styles.container}>
+            <h1 style={{ marginLeft: spacers.dp16 }}>Planner</h1> 
+
             <Box height="100%">
                 <Card>
                     <div className={styles.inner}>

@@ -1,5 +1,4 @@
-
-import React, { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useDataEngine } from "@dhis2/app-runtime"
 import {
     Box,
@@ -15,6 +14,8 @@ import {
     Tag,
     colors,
     spacers,
+    theme,
+    elevations
     Legend,
     ButtonStrip,
 } from "@dhis2/ui"
@@ -133,45 +134,44 @@ function mapFormToTracker(values = {}) {
         })
     })
 
-    console.log(dataValues, "dataValues")
     return dataValues
 }
 
 // -------------------- UI STYLES + VALIDERING --------------------
 
 const containerStyle = {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "flex-start",
-    backgroundColor: "#f9f9fb",
-    minHeight: "calc(100vh - 64px)",
-    padding: `${spacers.dp24}px`,
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    backgroundColor: colors.grey050,
+    minHeight: 'calc(100vh - 64px)',
+    padding: spacers.dp24,
 }
 
 const cardStyle = {
-    background: "white",
+    background: 'white',
     border: `1px solid ${colors.grey400}`,
     borderRadius: 8,
-    boxShadow: "0 3px 10px rgba(0,0,0,0.06)",
-    padding: "48px 56px",
+    boxShadow: elevations.e200,
+    padding: `${spacers.dp48} ${spacers.dp64}`,
     maxWidth: 1000,
-    width: "100%",
-    margin: "30px auto",
-    lineHeight: 1.5,
+    width: '100%',
+    margin: `${spacers.dp32} auto`,
+    lineHeight: 1.2,
 }
 
 const sectionStyle = {
-    background: "white",
-    border: `0px solid ${colors.grey400}`,
+    background: 'white',
+    border: '0',
     borderRadius: 6,
-    padding: `${spacers.dp16}px 0`,
-    marginBottom: `${spacers.dp16}px`,
+    padding: `${spacers.dp16} 0`,
+    marginBottom: spacers.dp16,
 }
 
 const fieldErrorStyle = {
-    color: colors.red700,
-    margin: "4px 0 0 0",
-    fontSize: "0.85rem",
+    color: theme.error,
+    margin: `${spacers.dp4} 0 0 0`,
+    fontSize: '0.875rem', 
 }
 
 const fieldSpacingStyle = {
@@ -415,7 +415,6 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                 }
             } catch (error) {
                 if (cancelled) return
-                console.error("Failed to prefill tracker values", error)
                 setPrefillValues({})
                 setPrefillState({ loading: false, occurredAt: null, error })
             }
@@ -496,18 +495,18 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                             <h2
                                 style={{
                                     marginTop: 0,
-                                    marginBottom: "12px",
-                                    fontSize: "1.6rem",
-                                    fontWeight: "600",
+                                    marginBottom: spacers.dp12,
+                                    fontSize: '1.5rem',
+                                    fontWeight: 600,
                                 }}
                             >
-                                {school?.name || "Metema"} – School Inspection Form
+                                {school?.name || "Metema"} - School Inspection Form
                             </h2>
-                            <p style={{ color: "#555", marginBottom: "28px", fontSize: "0.95rem" }}>
+                            <p style={{ color: colors.grey700, marginBottom: spacers.dp32, fontSize: "1rem" }}>
                                 Inspection date: {today}
                             </p>
                             {(prefillState.loading || prefillState.occurredAt || prefillState.error) && (
-                                <div style={{ marginBottom: "16px" }}>
+                                <div style={{ marginBottom: spacers.dp16 }}>
                                     {prefillState.loading && <Tag neutral>Loading latest DHIS2 tracker values…</Tag>}
                                     {!prefillState.loading && prefillState.occurredAt && (
                                         <Tag neutral>
@@ -517,13 +516,13 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     )}
                                     {prefillState.error && (
                                         <Help error>
-                                            Could not load DHIS2 values – enter measurements manually.
+                                            Could not load DHIS2 values - enter measurements manually.
                                         </Help>
                                     )}
                                 </div>
                             )}
 
-                            <Divider margin="8px 0" />
+                            <Divider margin={`${spacers.dp8} 0`} />
 
                             {/* BASIC INFO */}
                             <div style={sectionStyle}>
@@ -552,7 +551,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                             {/* LEARNING ENVIRONMENT – core numbers + textbooks */}
                             <div style={sectionStyle}>
-                                <Divider margin="10px 0" />
+                                <Divider margin={`${spacers.dp12} 0`} />
                                 <h4 style={{ marginTop: 0 }}>Learning Environment</h4>
 
                                 {learningFields.map((field) => (
@@ -578,8 +577,9 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     </Field>
                                 ))}
 
-                                <Divider margin="10px 0" />
+                                <Divider margin={`${spacers.dp12} 0`} />
                                 <h4 style={{ marginTop: 0, marginBottom: spacers.dp8 }}>
+
                                     Textbooks (per subject)
                                 </h4>
 
@@ -691,7 +691,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                             {/* INFRASTRUCTURE AND FACILITIES */}
                             <div style={sectionStyle}>
-                                <Divider margin="10px 0" />
+                                <Divider margin={`${spacers.dp12} 0`} />
                                 <h4 style={{ marginTop: 0 }}>Infrastructure and Facilities</h4>
 
                                 <Field name="library">
@@ -736,7 +736,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     </>
                                 )}
 
-                                <Divider margin="10px 0" />
+                                <Divider margin={`${spacers.dp12} 0`} />
 
                                 <Field name="computerLab">
                                     {({ input, meta }) => (
@@ -778,7 +778,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     </>
                                 )}
 
-                                <Divider margin="10px 0" />
+                                <Divider margin={`${spacers.dp12} 0`} />
 
                                 <Field name="electricity">
                                     {({ input, meta }) => (
@@ -823,7 +823,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                             {/* HYGIENE AND SANITATION */}
                             <div style={sectionStyle}>
-                                <Divider margin="10px 0" />
+                                <Divider margin={`${spacers.dp12} 0`} />
                                 <h4 style={{ marginTop: 0 }}>Hygiene and Sanitation</h4>
 
                                 <Field name="toiletsBoys">
@@ -867,7 +867,8 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                         )
                                     }}
                                 </Field>
-                                <Divider margin="5px 2" />
+
+                                <Divider margin={spacers.dp4} />
 
                                 <Field name="handwash">
                                     {({ input, meta }) => (
@@ -907,7 +908,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                         <Legend className={styles.marginTopBottom}>The handwashing facilities are in good condition. </Legend>
                                         <RatingSelect
                                             name="handwashCondition"
-                                            label="Handwashing facilities condition (1–5)"
+                                            label="Handwashing facilities condition (1-5)"
                                         />
                                     </>
                                 )}
@@ -915,7 +916,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                             {/* SAFETY AND ENVIRONMENT */}
                             <div style={sectionStyle}>
-                                <Divider margin="10px 0" />
+                                <Divider margin={`${spacers.dp12} 0`} />
                                 <h4 style={{ marginTop: 0 }}>Safety and Environment</h4>
                                 <Field name="yard">
                                     {({ input, meta }) => (
@@ -960,7 +961,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                             {/* NOTES */}
                             <div style={sectionStyle}>
-                                <Divider margin="20px 0" />
+                                <Divider margin={`${spacers.dp24} 0`} />
                                 <h4 style={{ marginTop: 0 }}>Notes</h4>
                                 {addingNote ? (
                                     <Box>
@@ -969,7 +970,8 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                             value={newNote}
                                             onChange={({ value }) => setNewNote(value)}
                                         />
-                                        <Box marginTop="8px">
+
+                                        <Box marginTop={`${spacers.dp8}`}>
                                             <ButtonStrip>
                                                 <Button
                                                     small
@@ -998,9 +1000,10 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     </Button>
                                 )}
                                 {notes.length === 0 ? (
-                                    <p style={{ color: "#666" }}>No notes added yet.</p>
+                                    <p style={{ color: colors.grey700 }}>No notes added yet.</p>
                                 ) : (
                                     notes.map((n) => (
+
                                         
                                         <div style={{ padding:`${spacers.dp8} 0`, borderBottom: `1px solid ${colors.blue050}`}} key={n.id}>
                                             <Box key={n.id}>
@@ -1012,11 +1015,12 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                 )}
                             </div>
 
-                            <Divider margin="10px 0" />
+                            <Divider margin={`${spacers.dp12} 0`} />
 
                             {/* ACTION BUTTONS */}
                             <div style={sectionStyle}>
-                                <Box marginTop="16px">
+
+                                <Box marginTop={`${spacers.dp16}`}>
                                     <ButtonStrip>
                                         <Button
                                             secondary
