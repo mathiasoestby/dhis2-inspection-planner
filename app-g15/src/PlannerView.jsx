@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./PlannerView.module.css";
 import { useDataQuery } from "@dhis2/app-runtime";
 import {

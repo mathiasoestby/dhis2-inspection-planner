@@ -1,11 +1,9 @@
-import React from "react"
 import {
     Box,
     Card,
     Button,
     Divider,
     Tag,
-    NoticeBox,
     DataTable,
     DataTableHead,
     DataTableRow,
@@ -14,6 +12,7 @@ import {
     DataTableCell,
     colors,
     spacers,
+    elevations,
 } from "@dhis2/ui"
 
 /**
@@ -25,24 +24,24 @@ import {
  */
 
 const containerStyle = {
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "flex-start",
-    backgroundColor: "#f9f9fb",
-    minHeight: "calc(100vh - 64px)",
-    padding: `${spacers.dp24}px`,
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    backgroundColor: colors.grey050,
+    minHeight: 'calc(100vh - 64px)',
+    padding: spacers.dp24,
 }
 
 const cardStyle = {
-    background: "white",
+    background: 'white',
     border: `1px solid ${colors.grey400}`,
     borderRadius: 8,
-    boxShadow: "0 3px 10px rgba(0,0,0,0.06)",
-    padding: "30px 50px",
+    boxShadow: elevations.e200,
+    padding: `${spacers.dp24} ${spacers.dp32}`,
     maxWidth: 1000,
-    width: "100%",
-    margin: "30px auto",
-    lineHeight: 1.5,
+    width: '100%',
+    margin: `${spacers.dp24} auto`,
+    lineHeight: 1.2,
 }
 
 export default function ReportSummary({ summary, onDone }) {
@@ -73,6 +72,7 @@ export default function ReportSummary({ summary, onDone }) {
         recommendations.push("Add or renovate classrooms (<53 learners per classroom).")
     if (!checks.learnersPerToilet)
         recommendations.push("Increase sanitation facilities (<25 learners per toilet).")
+
     const facilityRecommendations = [
         {
             key: "computerLab",
@@ -116,21 +116,21 @@ export default function ReportSummary({ summary, onDone }) {
                 <h2
                     style={{
                         marginTop: 0,
-                        marginBottom: "12px",
-                        fontSize: "1.6rem",
-                        fontWeight: "600",
+                        marginBottom: spacers.dp12,
+                        fontSize: "1.5rem",
+                        fontWeight: "700",
                     }}
                 >
                     {school} – Inspection Summary
                 </h2>
-                <p style={{ color: "#555", marginBottom: "28px", fontSize: "0.95rem" }}>
+                <p style={{ color: colors.grey700, marginBottom: spacers.dp24, fontSize: "1rem" }}>
                     Inspection date: {today}
                 </p>
 
-                <Divider margin="8px 0" />
+                <Divider margin={`${spacers.dp8} 0`} />
 
                 {/* Overall status */}
-                <Box marginBottom="24px">
+                <Box marginBottom={spacers.dp24}>
                     <strong>Overall status: </strong>
                     {overallOK ? (
                         <Tag positive>Meets standards</Tag>
@@ -139,12 +139,12 @@ export default function ReportSummary({ summary, onDone }) {
                     )}
                 </Box>
 
-                <Divider margin="0px 0" />
+                <Divider margin={`${spacers.dp8} 0`} />
    
                 {/* --- Calculated ratios --- */}
-                <h4 style={{ marginBottom: "12px" }}>Calculated ratios</h4>
+                <h4 style={{ marginBottom: spacers.dp12 }}>Calculated ratios</h4>
                 <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
-                    <Card padding="20px" background="#fafafa">
+                    <Card padding={spacers.dp24} background={colors.grey100}>
                         <DataTable>
                             <DataTableHead>
                                 <DataTableRow>
@@ -182,20 +182,20 @@ export default function ReportSummary({ summary, onDone }) {
 
                 </div>
                 {/* Recommendations */}
-                <Box marginTop="36px">
-                    <h4 style={{ marginBottom: "12px" }}>Recommendations</h4>
-                    <ul style={{ paddingLeft: "20px", margin: 0 }}>
+                <Box marginTop={spacers.dp32}>
+                    <h4 style={{ marginBottom: spacers.dp12 }}>Recommendations</h4>
+                    <ul style={{ paddingLeft: spacers.dp24, margin: 0 }}>
                         {recommendations.map((r, i) => (
-                            <li key={i} style={{ marginBottom: "8px" }}>
+                            <li key={i} style={{ marginBottom: spacers.dp8 }}>
                                 {r}
                             </li>
                         ))}
                     </ul>
                 </Box>
 
-                <Divider margin="32px 0" />
+                <Divider margin={`${spacers.dp32} 0`} />
 
-                <Box display="flex" justify="flex-end" gap="16px">
+                <Box display="flex" justify="flex-end" gap={spacers.dp16}>
                     <Button secondary onClick={() => window.history.back()}>
                         Back
                     </Button>

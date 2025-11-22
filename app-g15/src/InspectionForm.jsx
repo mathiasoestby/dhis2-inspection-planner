@@ -502,9 +502,9 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     fontWeight: 600,
                                 }}
                             >
-                                {school?.name || "Metema"} – School Inspection Form
+                                {school?.name || "Metema"} - School Inspection Form
                             </h2>
-                            <p style={{ color: "#555", marginBottom: spacers.dp32, fontSize: "1.0rem" }}>
+                            <p style={{ color: colors.grey700, marginBottom: spacers.dp32, fontSize: "1rem" }}>
                                 Inspection date: {today}
                             </p>
                             {(prefillState.loading || prefillState.occurredAt || prefillState.error) && (
@@ -952,7 +952,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                 {values?.yard === "true" && (
                                     <>
                                         <Help>The yard/playground is kept clean, tidy and safe. </Help>
-                                        <RatingSelect name="yardCondition" label="Yard/playground condition (1–5)" />
+                                        <RatingSelect name="yardCondition" label="Yard/playground condition (1-5)" />
                                     </>
                                 )}
                             </div>
@@ -996,10 +996,10 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     </Button>
                                 )}
                                 {notes.length === 0 ? (
-                                    <p style={{ color: "#666" }}>No notes added yet.</p>
+                                    <p style={{ color: colors.grey700 }}>No notes added yet.</p>
                                 ) : (
                                     notes.map((n) => (
-                                        <Box key={n.id} padding={`${spacers.dp8} 0`} borderBottom="1px solid #eee">
+                                        <Box key={n.id} padding={`${spacers.dp8} 0`} borderBottom={`1px solid ${colors.grey200}`}>
                                             <p style={{ margin: `0 0 ${spacers.dp4} 0` }}>{n.text}</p>
                                             <Tag neutral>{n.date}</Tag>
                                         </Box>
