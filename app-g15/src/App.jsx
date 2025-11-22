@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { Provider } from "@dhis2/app-runtime"
 import { CssReset, TabBar, Tab, Box, CssVariables } from "@dhis2/ui"
 

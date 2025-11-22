@@ -23,20 +23,10 @@ import {
     FlyoutMenu,
     MenuItem,
     MenuSectionHeader,
-    Label,
-    Card,
     Tab,
     TabBar,
+    spacers,
 } from '@dhis2/ui'
-
-// All school inspections:
-// https://research.im.dhis2.org/in5320g15/api/tracker/events.json?program=UxK2o06ScIe
-
-// School inspection values for a given org unit:
-// https://research.im.dhis2.org/in5320g15/api/tracker/events.json?program=UxK2o06ScIe&orgUnit=dsNcRCZo2aV
-
-// Data field values:
-// https://research.im.dhis2.org/in5320g15/api/dataElements/DATAELEMENTID
 
 const PAGE_SIZES = ['5', '10', '15', '20', '25', '30', '35', '40', '45', '50'];
 
@@ -45,7 +35,6 @@ const eventQuery = {
         resource: 'tracker/events',
         params: {
             program: 'UxK2o06ScIe', // program id for school inspections
-            fields: 'status,orgUnit,occurredAt,createdBy[username],updatedBy[username],dataValues[dataElement,value],notes',
             order: 'occurredAt:desc',
         }
     }
@@ -241,6 +230,7 @@ const getRatios = (indicators) => {
     ]
 };
 
+// Helper function to parse the different values a datavalue can have:
 const parseValue = (value) => {
     if (value == null) return null;
     if (value === 'true') return true;
@@ -250,6 +240,7 @@ const parseValue = (value) => {
     return Number.isNaN(number) ? null : number;
 };
 
+// Function to get comparion data and show in a modal with datatable:
 const compare = (first, second, handleCloseComp, selected, setSelected) => {
     const comparisonData = first.inspections[0].elements.map(firstElement => {
         const secondElement = second.inspections[0].elements.find(element =>
@@ -269,7 +260,6 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
         };
     });
 
-    console.log("TEST: ", first.inspections)
     const performanceComparisonData = getPerformanceIndicators(first.inspections[0].elements).map(firstInspection => {
         const secondInspection = getPerformanceIndicators(second.inspections[0].elements).find(element =>
             element.dataName === firstInspection.dataName
@@ -286,8 +276,6 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
             difference: difference, 
         };
     });
-
-    console.log(performanceComparisonData);
 
     const firstIndicators = getPerformanceIndicators(first.inspections[0].elements);
     const secondIndicators = getPerformanceIndicators(second.inspections[0].elements);
@@ -488,7 +476,7 @@ function DashboardContent({ eventsData }) {
             setTeachers((teachers) => teachers + Number(indicatorArray[i].dataValue));
         }
         // total numbers of seats
-        else if (indicatorArray[i].dataName === "Actual amount of searts") {
+        else if (indicatorArray[i].dataName === "Actual amount of seats") {
             setSeats((seats) => seats + Number(indicatorArray[i].dataValue));
         }
         // total numbers of learners
@@ -523,8 +511,6 @@ function DashboardContent({ eventsData }) {
     if (error) return <p>Error: {error.message}</p>
 
     let mergedData = mergeData(eventsData, data);
-    console.log("MERGED DATA: ", mergedData);
-
     const totalSchools = mergedData.length;
     const pageCount = Math.ceil(totalSchools / currentPageSize);
     const startIndex = (currentPage - 1) * currentPageSize;
@@ -557,7 +543,7 @@ function DashboardContent({ eventsData }) {
 
     return (
         <>
-            <h1 style={{ marginLeft: '16px' }}>Dashboard</h1> 
+            <h1 style={{ marginLeft: spacers.dp16 }}>Dashboard</h1> 
 
             <div style={{ overflowX: 'auto', maxWidth: '100%' }}>
                 <DataTable>
