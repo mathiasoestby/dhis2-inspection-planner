@@ -28,14 +28,14 @@ const TRACKER_PROGRAM_STAGE_ID = "eJiBjm9Rl7E"
 const EventMutation = {
     resource: "tracker",
     type: "create",
-    data: ({ program, programStage, orgUnit, dataValues }) => ({
+    data: ({ program, programStage, orgUnit, occurredAt, dataValues }) => ({
         events: [
             {
                 program,
                 programStage,
                 orgUnit,
                 status: "COMPLETED",
-                occurredAt: new Date().toISOString().split("T")[0],
+                occurredAt,
                 storedBy: "admin",
                 dataValues,
             },
@@ -375,8 +375,6 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
         () => {
             const safeNotes = Array.isArray(formData.notes) ? formData.notes : []
             return {
-                notes: [],
-                complete: false,
                 ...prefillValues,
                 ...formData,
                 notes: safeNotes,
@@ -442,6 +440,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                 program: TRACKER_PROGRAM_ID,
                 programStage: TRACKER_PROGRAM_STAGE_ID,
                 orgUnit: school?.id,
+                occurredAt: new Date(values.reportDate),
                 dataValues,
             }
 

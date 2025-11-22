@@ -1,12 +1,15 @@
 import React, { useCallback, useMemo, useState } from "react"
 import { Provider } from "@dhis2/app-runtime"
-import { CssReset, TabBar, Tab, Box } from "@dhis2/ui"
+import { CssReset, TabBar, Tab, Box, CssVariables } from "@dhis2/ui"
 
 import PlannerView from "./PlannerView"
 import InspectionForm from "./InspectionForm"
 import DashboardView from "./DashboardView"
 import ReportSummary from "./ReportSummary"
 
+// ------------------------------------------------------------
+// DHIS2 RUNTIME CONFIG
+// ------------------------------------------------------------
 const runtimeConfig = {
     baseUrl: "https://research.im.dhis2.org/in5320g15",
     apiVersion: 40,
@@ -19,6 +22,26 @@ const ROUTES = {
     DASHBOARD: "dashboard",
 }
 
+// ------------------------------------------------------------
+// VALUE SANITIZERS
+// ------------------------------------------------------------
+const toNum = (v) => {
+    if (v === "" || v === null || v === undefined) return 0
+    const n = Number(v)
+    return Number.isFinite(n) ? n : 0
+}
+
+const ratingMap = {
+    "1": "Strongly disagree",
+    "2": "Disagree",
+    "3": "Undecided",
+    "4": "Agree",
+    "5": "Strongly agree",
+}
+
+// ------------------------------------------------------------
+// MAIN APP CONTENT
+// ------------------------------------------------------------
 export function AppContent() {
     const [active, setActive] = useState(ROUTES.PLANNER)
     const [selectedSchool, setSelectedSchool] = useState(null)
@@ -26,99 +49,147 @@ export function AppContent() {
     const [summary, setSummary] = useState(null)
     const [formData, setFormData] = useState({})
 
-    // Start ny inspeksjon fra Planner
+    // ------------------------------------------------------------
+    // Start inspection
+    // ------------------------------------------------------------
     const handleStartInspection = useCallback((school) => {
-        setSelectedSchool(school || null)
+        setSelectedSchool(school)
         setFormData({})
         setSummary(null)
         setActive(ROUTES.FORM)
     }, [])
- 
 
-    // Robust parser for tall
-    const toNum = (v) => {
-        if (v === "" || v === null || v === undefined) return 0
-        const n = Number(v)
-        return Number.isFinite(n) ? n : 0
-    }
+    // ------------------------------------------------------------
+    // SUBMIT inspection (from InspectionForm)
+    // ------------------------------------------------------------
+    const handleSubmitInspection = useCallback(
+        (values) => {
+            const v = values || {}
 
-    // Submit fra InspectionForm
-    const handleSubmitInspection = useCallback((values) => {
-        // Defensive: sikre at vi alltid får et objekt
-        const v = values || {}
+            // -----------------------------------------
+            // Basic numeric fields
+            // -----------------------------------------
+            const learners = toNum(v.learners)
+            const teachers = toNum(v.teachers)
+            const classrooms = toNum(v.classrooms)
+            const seats = toNum(v.seats)
 
-        const learners = toNum(v.learners)
-        const teachers = toNum(v.teachers)
-        const classrooms = toNum(v.classrooms)
-        const toilets = toNum(v.toilets)
-        const textbooks = toNum(v.textbooks)
-        const seats = toNum(v.seats)
+            // -----------------------------------------
+            // Textbooks (sum of the 5)
+            // -----------------------------------------
+            const textbooksEnglish = toNum(v.textbooksEnglish)
+            const textbooksIntegrated = toNum(v.textbooksIntegrated)
+            const textbooksMaths = toNum(v.textbooksMaths)
+            const textbooksSES = toNum(v.textbooksSES)
+            const textbooksScience = toNum(v.textbooksScience)
 
-        const femaleLearners = toNum(v.femaleLearners)
-        const maleLearners = toNum(v.maleLearners)
-        const femaleTeachers = toNum(v.femaleTeachers)
-        const maleTeachers = toNum(v.maleTeachers)
+            const totalTextbooks =
+                textbooksEnglish +
+                textbooksIntegrated +
+                textbooksMaths +
+                textbooksSES +
+                textbooksScience
 
-        const ratios = {
-            seatPerLearner: learners > 0 ? seats / learners : 0,
-            textbookPerLearner: learners > 0 ? textbooks / learners : 0,
-            learnersPerTeacher: teachers > 0 ? learners / teachers : 0,
-            learnersPerClassroom: classrooms > 0 ? learners / classrooms : 0,
-            learnersPerToilet: toilets > 0 ? learners / toilets : 0,
-            gpi:
-                maleLearners > 0 && maleTeachers > 0
-                    ? (femaleLearners / Math.max(maleLearners, 1) +
-                       femaleTeachers / Math.max(maleTeachers, 1)) / 2
-                    : 0,
-        }
+            // -----------------------------------------
+            // Toilets (sum of 3)
+            // -----------------------------------------
+            const toiletsBoys = toNum(v.toiletsBoys)
+            const toiletsGirls = toNum(v.toiletsGirls)
+            const toiletsTeachers = toNum(v.toiletsTeachers)
 
-        const standards = {
-            seatPerLearner: { cmp: ">=", target: 1 },
-            textbookPerLearner: { cmp: ">=", target: 1 },
-            learnersPerTeacher: { cmp: "<", target: 45 },
-            learnersPerClassroom: { cmp: "<", target: 53 },
-            learnersPerToilet: { cmp: "<", target: 25 },
-            gpi: { cmp: "≈", target: 1, tolerance: 0.2 },
-        }
+            const totalToilets =
+                toiletsBoys + toiletsGirls + toiletsTeachers
 
-        const ok = {
-            seatPerLearner: ratios.seatPerLearner >= 1,
-            textbookPerLearner: ratios.textbookPerLearner >= 1,
-            learnersPerTeacher: ratios.learnersPerTeacher < 45,
-            learnersPerClassroom: ratios.learnersPerClassroom < 53,
-            learnersPerToilet: ratios.learnersPerToilet < 25,
-            gpi: ratios.gpi >= 0.8 && ratios.gpi <= 1.2,
-        }
+            // -----------------------------------------
+            // RATIOS
+            // -----------------------------------------
+            const ratios = {
+                seatPerLearner: learners > 0 ? seats / learners : 0,
+                textbookPerLearner:
+                    learners > 0 ? totalTextbooks / learners : 0,
+                learnersPerTeacher:
+                    teachers > 0 ? learners / teachers : 0,
+                learnersPerClassroom:
+                    classrooms > 0 ? learners / classrooms : 0,
+                learnersPerToilet:
+                    totalToilets > 0 ? learners / totalToilets : 0,
+            }
 
-        const data = {
-            school: selectedSchool?.name || "Unknown School",
-            schoolId: selectedSchool?.id || null,
-            reportDate: v.reportDate || null,
-            complete: Boolean(v.complete),
-            // NB: notes lagres lokalt i InspectionForm; hvis du vil ha dem her,
-            // legg dem inn i formData der og send som values.notes
-            notes: v.notes || "",
-            values: v,
-            ratios,
-            standards,
-            ok,
-            submittedAt: new Date().toISOString(),
-        }
+            // -----------------------------------------
+            // QUALITY RULES
+            // -----------------------------------------
+            const standards = {
+                seatPerLearner: { cmp: ">=", target: 1 },
+                textbookPerLearner: { cmp: ">=", target: 1 },
+                learnersPerTeacher: { cmp: "<", target: 45 },
+                learnersPerClassroom: { cmp: "<", target: 53 },
+                learnersPerToilet: { cmp: "<", target: 25 },
+            }
 
-        // Oppdater state og naviger — viktig: gjør i riktig rekkefølge
-        setInspections((prev) => [...prev, data])
-        setSummary(data)
-        setActive(ROUTES.SUMMARY)
-    }, [selectedSchool])
+            const ok = {
+                seatPerLearner: ratios.seatPerLearner >= 1,
+                textbookPerLearner: ratios.textbookPerLearner >= 1,
+                learnersPerTeacher: ratios.learnersPerTeacher < 45,
+                learnersPerClassroom: ratios.learnersPerClassroom < 53,
+                learnersPerToilet: ratios.learnersPerToilet < 25,
+            }
 
-    // Ferdig med oppsummering → dashboard
+            // -----------------------------------------
+            // Convert rating fields
+            // -----------------------------------------
+            const convertRatings = (val) =>
+                ratingMap[val] || val
+
+            const ratingConverted = {
+                libraryCondition: convertRatings(v.libraryCondition),
+                computerLabCondition: convertRatings(
+                    v.computerLabCondition
+                ),
+                electricityCondition: convertRatings(
+                    v.electricityCondition
+                ),
+                handwashCondition: convertRatings(
+                    v.handwashCondition
+                ),
+                yardCondition: convertRatings(v.yardCondition),
+            }
+
+            // -----------------------------------------
+            // FINAL SUMMARY OBJECT
+            // -----------------------------------------
+            const data = {
+                school: selectedSchool?.name || "Unknown School",
+                schoolId: selectedSchool?.id || null,
+                reportDate: v.reportDate || null,
+                complete: Boolean(v.complete),
+                notes: v.notes || "",
+                values: {
+                    ...v,
+                    // computed detail values for summary
+                    totalTextbooks,
+                    totalToilets,
+                    ratings: ratingConverted,
+                },
+                ratios,
+                standards,
+                ok,
+                submittedAt: new Date().toISOString(),
+            }
+
+            setInspections((prev) => [...prev, data])
+            setSummary(data)
+            setActive(ROUTES.SUMMARY)
+        },
+        [selectedSchool]
+    )
+
     const handleSummaryDone = useCallback(() => {
         setActive(ROUTES.DASHBOARD)
-        // valgfritt: reset form og valgt skole hvis du vil tvinge ny flyt
-        // setSelectedSchool(null)
-        // setFormData({})
     }, [])
 
+    // ------------------------------------------------------------
+    // TAB UI STATE
+    // ------------------------------------------------------------
     const plannerDisabled = false
     const formDisabled = !selectedSchool
     const summaryDisabled = !summary
@@ -126,35 +197,55 @@ export function AppContent() {
 
     const tabBar = useMemo(
         () => (
-            <TabBar scrollable>
-                <Tab selected={active === ROUTES.PLANNER} onClick={() => setActive(ROUTES.PLANNER)} disabled={plannerDisabled}>
+
+            <TabBar>
+                <Tab
+                    selected={active === ROUTES.PLANNER}
+                    onClick={() => setActive(ROUTES.PLANNER)}
+                >
                     Planner
                 </Tab>
-                <Tab selected={active === ROUTES.FORM} onClick={() => !formDisabled && setActive(ROUTES.FORM)} disabled={formDisabled}>
+
+                <Tab
+                    selected={active === ROUTES.FORM}
+                    disabled={formDisabled}
+                    onClick={() => !formDisabled && setActive(ROUTES.FORM)}
+                >
                     Inspection Form
                 </Tab>
-                <Tab selected={active === ROUTES.SUMMARY} onClick={() => !summaryDisabled && setActive(ROUTES.SUMMARY)} disabled={summaryDisabled}>
+
+                <Tab
+                    selected={active === ROUTES.SUMMARY}
+                    disabled={summaryDisabled}
+                    onClick={() =>
+                        !summaryDisabled && setActive(ROUTES.SUMMARY)
+                    }
+                >
                     Summary
                 </Tab>
-                <Tab selected={active === ROUTES.DASHBOARD} onClick={() => setActive(ROUTES.DASHBOARD)} disabled={dashboardDisabled}>
+
+                <Tab
+                    selected={active === ROUTES.DASHBOARD}
+                    onClick={() => setActive(ROUTES.DASHBOARD)}
+                >
                     Dashboard
                 </Tab>
             </TabBar>
         ),
-        [active, plannerDisabled, formDisabled, summaryDisabled, dashboardDisabled]
+        [active, formDisabled, summaryDisabled]
     )
-    console.log("school:", selectedSchool);
+
     return (
         <Box padding="16px">
             {tabBar}
 
-            {active === "planner" && (
+            {active === ROUTES.PLANNER && (
                 <PlannerView onStartInspection={handleStartInspection} />
             )}
 
             {active === ROUTES.FORM && selectedSchool && (
                 <InspectionForm
-                    key={selectedSchool?.id || "form"}   // key tvinger remount når skole byttes
+                    key={selectedSchool?.id}
                     school={selectedSchool}
                     formData={formData}
                     setFormData={setFormData}
@@ -163,7 +254,10 @@ export function AppContent() {
             )}
 
             {active === ROUTES.SUMMARY && summary && (
-                <ReportSummary summary={summary} onDone={handleSummaryDone} />
+                <ReportSummary
+                    summary={summary}
+                    onDone={handleSummaryDone}
+                />
             )}
 
             {active === ROUTES.DASHBOARD && (
@@ -173,10 +267,14 @@ export function AppContent() {
     )
 }
 
+// ------------------------------------------------------------
+// MAIN APP WRAPPER
+// ------------------------------------------------------------
 export default function App() {
     return (
         <Provider config={runtimeConfig}>
             <CssReset />
+            <CssVariables colors spacers />
             <AppContent />
         </Provider>
     )
