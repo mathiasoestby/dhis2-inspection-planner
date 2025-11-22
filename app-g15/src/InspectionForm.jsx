@@ -416,7 +416,6 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                 }
             } catch (error) {
                 if (cancelled) return
-                console.error("Failed to prefill tracker values", error)
                 setPrefillValues({})
                 setPrefillState({ loading: false, occurredAt: null, error })
             }
