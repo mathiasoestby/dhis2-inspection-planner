@@ -247,6 +247,7 @@ export function AppContent() {
                     formData={formData}
                     setFormData={setFormData}
                     onSubmit={handleSubmitInspection}
+                    onCancel={() => setActive(ROUTES.PLANNER)}
                 />
             )}
 
