@@ -1,0 +1,8 @@
+/* styles.module.css */
+.marginBottom {
+    margin-bottom: var(--spacers-dp8, "8px");
+}
+.marginTopBottom {
+    margin-top: var(--spacers-dp8, "8px");
+    margin-bottom: var(--spacers-dp8, "8px");
+}
