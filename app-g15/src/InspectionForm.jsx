@@ -18,6 +18,7 @@ import {
     Legend,
 } from "@dhis2/ui"
 import { Field, Form, FormSpy } from "react-final-form"
+import styles from './InspectionForm.module.css'
 
 // -------------------- DHIS2 CONFIG --------------------
 
@@ -699,7 +700,9 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     {({ input, meta }) => (
                                         <div>
                                             <FieldGroup>
-                                                <Legend>Does the school have a dedicated library?</Legend>
+                                                <Legend
+                                                    className={styles.legendMarginBottom}>
+                                                        Does the school have a dedicated library?</Legend>
                                                 <Radio
                                                     label="Yes"
                                                     name={input.name}
@@ -730,7 +733,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                                 {values?.library === "true" && (
                                     <>
-                                        <Legend>The library is in good condition.</Legend>
+                                        <Legend className={styles.legendSpacing}>The library is in good condition.</Legend>
                                         <RatingSelect name="libraryCondition" label="Library condition (1–5)" />
                                     </>
                                 )}
@@ -741,7 +744,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     {({ input, meta }) => (
                                         <div>
                                             <FieldGroup>
-                                                <Legend>Does the school have a computer lab available for learners?</Legend>
+                                                <Legend className={styles.legendMarginBottom}>Does the school have a computer lab available for learners?</Legend>
                                               <Radio
                                                 label="Yes"
                                                 name={input.name}
@@ -772,7 +775,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                                 {values?.computerLab === "true" && (
                                     <>
-                                        <Legend>The computer lab is in good condition.</Legend>
+                                        <Legend className={styles.legendSpacing}>The computer lab is in good condition.</Legend>
                                         <RatingSelect name="computerLabCondition" label="Computer lab condition (1–5)" />
                                     </>
                                 )}
@@ -783,7 +786,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     {({ input, meta }) => (
                                         <div>
                                             <FieldGroup>
-                                                <Legend>Does the school have a stable electricity supply?</Legend>
+                                                <Legend className={styles.legendMarginBottom}>Does the school have a stable electricity supply?</Legend>
                                               <Radio
                                                 label="Yes"
                                                 name={input.name}
@@ -814,7 +817,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                                 {values?.electricity === "true" && (
                                     <>
-                                        <Legend>The electricity supply is in good condition. </Legend>
+                                        <Legend className={styles.legendSpacing}>The electricity supply is in good condition. </Legend>
                                         <RatingSelect name="electricityCondition" label="Electricity condition (1–5)" />
                                     </>
                                 )}
@@ -872,7 +875,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     {({ input, meta }) => (
                                         <div>
                                             <FieldGroup>
-                                                <Legend>Does the school have handwashing facilities?</Legend>
+                                                <Legend className={styles.legendMarginBottom}>Does the school have handwashing facilities?</Legend>
                                               <Radio
                                                 label="Yes"
                                                 name={input.name}
@@ -903,7 +906,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                                 {values?.handwash === "true" && (
                                     <>
-                                        <Legend>The handwashing facilities are in good condition. </Legend>
+                                        <Legend className={styles.legendSpacing}>The handwashing facilities are in good condition. </Legend>
                                         <RatingSelect
                                             name="handwashCondition"
                                             label="Handwashing facilities condition (1–5)"
@@ -920,7 +923,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     {({ input, meta }) => (
                                         <div>
                                             <FieldGroup>
-                                                <Legend>Does the school have a yard or playground area?</Legend>
+                                                <Legend className={styles.legendMarginBottom}>Does the school have a yard or playground area?</Legend>
                                                <Radio
                                                     label="Yes"
                                                     name={input.name}
@@ -951,7 +954,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                                 {values?.yard === "true" && (
                                     <>
-                                        <Legend>The yard/playground is kept clean, tidy and safe. </Legend>
+                                        <Legend className={styles.legendSpacing}>The yard/playground is kept clean, tidy and safe. </Legend>
                                         <RatingSelect name="yardCondition" label="Yard/playground condition (1–5)" />
                                     </>
                                 )}
