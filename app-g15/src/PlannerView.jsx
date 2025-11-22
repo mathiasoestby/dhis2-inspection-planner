@@ -143,8 +143,6 @@ export default function PlannerView({ onStartInspection }) {
             <Box height="100%">
                 <Card>
                     <div className={styles.inner}>
-                        {/* Filter chips + Search */}
-
                         <Box>
                             <InputField
                                 label="Search schools"
