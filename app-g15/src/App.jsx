@@ -190,10 +190,8 @@ export function AppContent() {
     // ------------------------------------------------------------
     // TAB UI STATE
     // ------------------------------------------------------------
-    const plannerDisabled = false
     const formDisabled = !selectedSchool
     const summaryDisabled = !summary
-    const dashboardDisabled = false
 
     const tabBar = useMemo(
         () => (
