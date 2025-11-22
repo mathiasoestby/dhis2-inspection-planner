@@ -362,7 +362,7 @@ const RatingSelect = ({ name, label }) => (
 
 // -------------------- MAIN COMPONENT --------------------
 
-export default function InspectionForm({ school, onSubmit, formData = {}, setFormData, submitting = false }) {
+export default function InspectionForm({ school, onSubmit, formData = {}, setFormData, submitting = false, onCancel }) {
     const today = new Date().toLocaleDateString()
     const [saving, setSaving] = useState(false)
     const [newNote, setNewNote] = useState("")
