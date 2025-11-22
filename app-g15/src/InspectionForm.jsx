@@ -581,9 +581,9 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                 ))}
 
                                 <Divider margin="10px 0" />
-                                <h5 style={{ marginTop: 0, marginBottom: spacers.dp8 }}>
+                                <h4 style={{ marginTop: 0, marginBottom: spacers.dp8 }}>
                                     Textbooks (per subject)
-                                </h5>
+                                </h4>
 
                                 <Field name="textbooksEnglishCHK">
                                     {({ input, meta }) => {
