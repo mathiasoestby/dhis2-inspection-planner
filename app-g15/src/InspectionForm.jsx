@@ -15,7 +15,7 @@ import {
     colors,
     spacers,
     theme,
-    elevations
+    elevations,
     Legend,
     ButtonStrip,
 } from "@dhis2/ui"
@@ -164,8 +164,8 @@ const sectionStyle = {
     background: 'white',
     border: '0',
     borderRadius: 6,
-    padding: `${spacers.dp16} 0`,
-    marginBottom: spacers.dp16,
+    padding: `${spacers.dp8} 0`,
+    marginBottom: spacers.dp4,
 }
 
 const fieldErrorStyle = {
@@ -522,7 +522,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                 </div>
                             )}
 
-                            <Divider margin={`${spacers.dp8} 0`} />
+                            <Divider margin={`${spacers.dp4} 0`} />
 
                             {/* BASIC INFO */}
                             <div style={sectionStyle}>
@@ -549,9 +549,9 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                 <InputField required label="Organisation unit" value={school?.parent || ""} disabled />
                             </div>
 
-                            {/* LEARNING ENVIRONMENT – core numbers + textbooks */}
+                            {/* LEARNING ENVIRONMENT  */}
                             <div style={sectionStyle}>
-                                <Divider margin={`${spacers.dp12} 0`} />
+                                <Divider margin={`${spacers.dp8} 0`} />
                                 <h4 style={{ marginTop: 0 }}>Learning Environment</h4>
 
                                 {learningFields.map((field) => (
@@ -576,10 +576,11 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                         }}
                                     </Field>
                                 ))}
-
+                            </div>
+                            {/* Textbooks */}
+                            <div style={sectionStyle}>
                                 <Divider margin={`${spacers.dp12} 0`} />
                                 <h4 style={{ marginTop: 0, marginBottom: spacers.dp8 }}>
-
                                     Textbooks (per subject)
                                 </h4>
 

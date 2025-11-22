@@ -140,11 +140,10 @@ export default function PlannerView({ onStartInspection }) {
 
     return (
         <div className={styles.container}>
-            <h1 style={{ marginLeft: spacers.dp16 }}>Planner</h1> 
-
             <Box height="100%">
                 <Card>
                     <div className={styles.inner}>
+                        <h1 style={{ marginLeft: spacers.dp16 }}>Planner</h1> 
                         <Box>
                             <InputField
                                 label="Search schools"

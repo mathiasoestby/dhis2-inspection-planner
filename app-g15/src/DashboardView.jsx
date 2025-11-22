@@ -27,6 +27,7 @@ import {
     Tab,
     TabBar,
     spacers,
+    Card,
 } from '@dhis2/ui'
 
 const PAGE_SIZES = ['5', '10', '15', '20', '25', '30', '35', '40', '45', '50'];
