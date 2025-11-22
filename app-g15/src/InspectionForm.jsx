@@ -15,6 +15,7 @@ import {
     Tag,
     colors,
     spacers,
+    Legend,
 } from "@dhis2/ui"
 import { Field, Form, FormSpy } from "react-final-form"
 
@@ -698,8 +699,8 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     {({ input, meta }) => (
                                         <div>
                                             <FieldGroup>
-                                                <Help>Does the school have a dedicated library?</Help>
-                                               <Radio
+                                                <Legend>Does the school have a dedicated library?</Legend>
+                                                <Radio
                                                     label="Yes"
                                                     name={input.name}
                                                     value="true"
@@ -729,7 +730,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                                 {values?.library === "true" && (
                                     <>
-                                        <Help>The library is in good condition.</Help>
+                                        <Legend>The library is in good condition.</Legend>
                                         <RatingSelect name="libraryCondition" label="Library condition (1–5)" />
                                     </>
                                 )}
@@ -740,7 +741,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     {({ input, meta }) => (
                                         <div>
                                             <FieldGroup>
-                                                <Help>Does the school have a computer lab available for learners?</Help>
+                                                <Legend>Does the school have a computer lab available for learners?</Legend>
                                               <Radio
                                                 label="Yes"
                                                 name={input.name}
@@ -771,7 +772,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                                 {values?.computerLab === "true" && (
                                     <>
-                                        <Help>The computer lab is in good condition.</Help>
+                                        <Legend>The computer lab is in good condition.</Legend>
                                         <RatingSelect name="computerLabCondition" label="Computer lab condition (1–5)" />
                                     </>
                                 )}
@@ -782,7 +783,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     {({ input, meta }) => (
                                         <div>
                                             <FieldGroup>
-                                                <Help>Does the school have a stable electricity supply?</Help>
+                                                <Legend>Does the school have a stable electricity supply?</Legend>
                                               <Radio
                                                 label="Yes"
                                                 name={input.name}
@@ -813,7 +814,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                                 {values?.electricity === "true" && (
                                     <>
-                                        <Help>The electricity supply is in good condition. </Help>
+                                        <Legend>The electricity supply is in good condition. </Legend>
                                         <RatingSelect name="electricityCondition" label="Electricity condition (1–5)" />
                                     </>
                                 )}
@@ -871,7 +872,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     {({ input, meta }) => (
                                         <div>
                                             <FieldGroup>
-                                                <Help>Does the school have handwashing facilities?</Help>
+                                                <Legend>Does the school have handwashing facilities?</Legend>
                                               <Radio
                                                 label="Yes"
                                                 name={input.name}
@@ -902,7 +903,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                                 {values?.handwash === "true" && (
                                     <>
-                                        <Help>The handwashing facilities are in good condition. </Help>
+                                        <Legend>The handwashing facilities are in good condition. </Legend>
                                         <RatingSelect
                                             name="handwashCondition"
                                             label="Handwashing facilities condition (1–5)"
@@ -919,7 +920,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     {({ input, meta }) => (
                                         <div>
                                             <FieldGroup>
-                                                <Help>Does the school have a yard or playground area?</Help>
+                                                <Legend>Does the school have a yard or playground area?</Legend>
                                                <Radio
                                                     label="Yes"
                                                     name={input.name}
@@ -950,7 +951,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                                 {values?.yard === "true" && (
                                     <>
-                                        <Help>The yard/playground is kept clean, tidy and safe. </Help>
+                                        <Legend>The yard/playground is kept clean, tidy and safe. </Legend>
                                         <RatingSelect name="yardCondition" label="Yard/playground condition (1–5)" />
                                     </>
                                 )}
