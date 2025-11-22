@@ -28,6 +28,12 @@ import styles from './InspectionForm.module.css'
 const TRACKER_PROGRAM_ID = "UxK2o06ScIe"
 const TRACKER_PROGRAM_STAGE_ID = "eJiBjm9Rl7E"
 
+const AddNoteMutation = {
+    type: "create",
+    resource: "",   // placeholder, will override in mutate()
+    data: ({ value }) => ({ value }),
+};
+
 // Mutation to create a tracker event
 const EventMutation = {
     resource: "tracker",
@@ -448,6 +454,32 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
             if (typeof onSubmit === "function") {
                 await Promise.resolve(onSubmit(values, result))
             }
+
+            const jobId = result?.response?.id;
+            if (!jobId) throw new Error("Missing jobId from event creation");
+
+            // 2️⃣ Fetch job report → get event UID
+            const report = await dataEngine.query({
+                report: {
+                    resource: `tracker/jobs/${jobId}/report`
+                }
+            });
+
+            const eventUid = report?.report?.bundleReport?.typeReportMap?.EVENT?.objectReports?.[0]?.uid;
+            if(eventUid){
+                console.log("uid", eventUid);
+                const getNoteResource = (eventId) =>
+                    `tracker/events/${eventId}/note`;
+
+                for(const note of values.notes || []) {
+                    console.log("doing note", note);
+                    await dataEngine.mutate(
+                        { ...AddNoteMutation, resource: getNoteResource(eventUid) },
+                        { variables: { value: note.text } }
+                    );
+                }
+            }
+
         } catch (err) {
             console.error("Failed to save inspection to DHIS2", err)
             alert("Failed to save inspection — check console for details.")
@@ -459,19 +491,26 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
     // Notes – client-side only
     const handleAddNote = (form, notes = []) => {
         if (!newNote.trim()) return
-        const note = { id: Date.now(), text: newNote.trim(), date: new Date().toLocaleString() }
+            const note = { id: Date.now(), text: newNote.trim(), date: new Date().toLocaleString() }
         form.change("notes", [note, ...notes])
         setNewNote("")
         setAddingNote(false)
     }
 
     const handleCancel = (form) => {
+        console.log("cancel");
         form.restart({})
         if (persistFormData) {
             persistFormData({})
         }
         setAddingNote(false)
         setNewNote("")
+
+        // Tell parent to switch view
+        if (typeof onCancel === "function") {
+            console.log("cancelling");
+            onCancel()
+        }
     }
 
     return (
