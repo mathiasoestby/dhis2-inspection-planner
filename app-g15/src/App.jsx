@@ -197,6 +197,7 @@ export function AppContent() {
 
     const tabBar = useMemo(
         () => (
+
             <TabBar>
                 <Tab
                     selected={active === ROUTES.PLANNER}
