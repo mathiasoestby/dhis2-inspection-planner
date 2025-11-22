@@ -15,6 +15,7 @@ import {
     Tag,
     colors,
     spacers,
+    ButtonStrip,
 } from "@dhis2/ui"
 import { Field, Form, FormSpy } from "react-final-form"
 
@@ -552,7 +553,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                 <h4 style={{ marginTop: 0 }}>Learning Environment</h4>
 
                                 {learningFields.map((field) => (
-                                    <Field key={field.name} name={field.name}>
+                                    <Field key={field.name} name={field.name} >
                                         {({ input, meta }) => {
                                             const showError = shouldShowError(meta)
                                             return (
@@ -695,7 +696,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                         <div>
                                             <FieldGroup>
                                                 <Help>Does the school have a dedicated library?</Help>
-                                               <Radio
+                                                <Radio
                                                     label="Yes"
                                                     name={input.name}
                                                     value="true"
@@ -737,28 +738,28 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                         <div>
                                             <FieldGroup>
                                                 <Help>Does the school have a computer lab available for learners?</Help>
-                                              <Radio
-                                                label="Yes"
-                                                name={input.name}
-                                                value="true"
-                                                checked={input.value === "true"}
-                                                onChange={({ value }) => {
-                                                    input.onChange(value)
-                                                    input.onBlur()
-                                                }}
-                                                onFocus={input.onFocus}
-                                            />
-                                            <Radio
-                                                label="No"
-                                                name={input.name}
-                                                value="false"
-                                                checked={input.value === "false"}
-                                                onChange={({ value }) => {
-                                                    input.onChange(value)
-                                                    input.onBlur()
-                                                }}
-                                                onFocus={input.onFocus}
-                                            />
+                                                <Radio
+                                                    label="Yes"
+                                                    name={input.name}
+                                                    value="true"
+                                                    checked={input.value === "true"}
+                                                    onChange={({ value }) => {
+                                                        input.onChange(value)
+                                                        input.onBlur()
+                                                    }}
+                                                    onFocus={input.onFocus}
+                                                />
+                                                <Radio
+                                                    label="No"
+                                                    name={input.name}
+                                                    value="false"
+                                                    checked={input.value === "false"}
+                                                    onChange={({ value }) => {
+                                                        input.onChange(value)
+                                                        input.onBlur()
+                                                    }}
+                                                    onFocus={input.onFocus}
+                                                />
                                             </FieldGroup>
                                             {renderFieldError(meta)}
                                         </div>
@@ -779,28 +780,28 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                         <div>
                                             <FieldGroup>
                                                 <Help>Does the school have a stable electricity supply?</Help>
-                                              <Radio
-                                                label="Yes"
-                                                name={input.name}
-                                                value="true"
-                                                checked={input.value === "true"}
-                                                onChange={({ value }) => {
-                                                    input.onChange(value)
-                                                    input.onBlur()
-                                                }}
-                                                onFocus={input.onFocus}
-                                            />
-                                            <Radio
-                                                label="No"
-                                                name={input.name}
-                                                value="false"
-                                                checked={input.value === "false"}
-                                                onChange={({ value }) => {
-                                                    input.onChange(value)
-                                                    input.onBlur()
-                                                }}
-                                                onFocus={input.onFocus}
-                                            />
+                                                <Radio
+                                                    label="Yes"
+                                                    name={input.name}
+                                                    value="true"
+                                                    checked={input.value === "true"}
+                                                    onChange={({ value }) => {
+                                                        input.onChange(value)
+                                                        input.onBlur()
+                                                    }}
+                                                    onFocus={input.onFocus}
+                                                />
+                                                <Radio
+                                                    label="No"
+                                                    name={input.name}
+                                                    value="false"
+                                                    checked={input.value === "false"}
+                                                    onChange={({ value }) => {
+                                                        input.onChange(value)
+                                                        input.onBlur()
+                                                    }}
+                                                    onFocus={input.onFocus}
+                                                />
                                             </FieldGroup>
                                             {renderFieldError(meta)}
                                         </div>
@@ -868,28 +869,28 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                         <div>
                                             <FieldGroup>
                                                 <Help>Does the school have handwashing facilities?</Help>
-                                              <Radio
-                                                label="Yes"
-                                                name={input.name}
-                                                value="true"
-                                                checked={input.value === "true"}
-                                                onChange={({ value }) => {
-                                                    input.onChange(value)
-                                                    input.onBlur()
-                                                }}
-                                                onFocus={input.onFocus}
-                                            />
-                                            <Radio
-                                                label="No"
-                                                name={input.name}
-                                                value="false"
-                                                checked={input.value === "false"}
-                                                onChange={({ value }) => {
-                                                    input.onChange(value)
-                                                    input.onBlur()
-                                                }}
-                                                onFocus={input.onFocus}
-                                            />
+                                                <Radio
+                                                    label="Yes"
+                                                    name={input.name}
+                                                    value="true"
+                                                    checked={input.value === "true"}
+                                                    onChange={({ value }) => {
+                                                        input.onChange(value)
+                                                        input.onBlur()
+                                                    }}
+                                                    onFocus={input.onFocus}
+                                                />
+                                                <Radio
+                                                    label="No"
+                                                    name={input.name}
+                                                    value="false"
+                                                    checked={input.value === "false"}
+                                                    onChange={({ value }) => {
+                                                        input.onChange(value)
+                                                        input.onBlur()
+                                                    }}
+                                                    onFocus={input.onFocus}
+                                                />
                                             </FieldGroup>
                                             {renderFieldError(meta)}
                                         </div>
@@ -916,7 +917,7 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                         <div>
                                             <FieldGroup>
                                                 <Help>Does the school have a yard or playground area?</Help>
-                                               <Radio
+                                                <Radio
                                                     label="Yes"
                                                     name={input.name}
                                                     value="true"
@@ -963,26 +964,27 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                             value={newNote}
                                             onChange={({ value }) => setNewNote(value)}
                                         />
-                                        <Box marginTop="8px" display="flex" gap="8px">
-                                            <Button
-                                                small
-                                                primary
-                                                type="button"
-                                                onClick={() => handleAddNote(form, notes)}
-                                            >
-                                                Add note
-                                            </Button>
-                                            <Button
-                                                small
-                                                secondary
-                                                type="button"
-                                                onClick={() => {
-                                                    setAddingNote(false)
-                                                    setNewNote("")
-                                                }}
-                                            >
-                                                Cancel
-                                            </Button>
+                                        <Box marginTop="8px">
+                                            <ButtonStrip>
+                                                <Button
+                                                    small
+                                                    type="button"
+                                                    onClick={() => handleAddNote(form, notes)}
+                                                >
+                                                    Add note
+                                                </Button>
+                                                <Button
+                                                    small
+                                                    secondary
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setAddingNote(false)
+                                                        setNewNote("")
+                                                    }}
+                                                >
+                                                    Cancel
+                                                </Button>
+                                            </ButtonStrip>
                                         </Box>
                                     </Box>
                                 ) : (
@@ -994,10 +996,13 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
                                     <p style={{ color: "#666" }}>No notes added yet.</p>
                                 ) : (
                                     notes.map((n) => (
-                                        <Box key={n.id} padding="8px 0" borderBottom="1px solid #eee">
-                                            <p style={{ margin: "0 0 4px 0" }}>{n.text}</p>
-                                            <Tag neutral>{n.date}</Tag>
-                                        </Box>
+                                        
+                                        <div style={{ padding:`${spacers.dp8} 0`, borderBottom: `1px solid ${colors.blue050}`}} key={n.id}>
+                                            <Box key={n.id}>
+                                                <p style={{ margin: "0 0 4px 0 "}}>{n.text}</p>
+                                                <Tag neutral>{n.date}</Tag>
+                                            </Box>
+                                        </div>
                                     ))
                                 )}
                             </div>
@@ -1006,18 +1011,20 @@ export default function InspectionForm({ school, onSubmit, formData = {}, setFor
 
                             {/* ACTION BUTTONS */}
                             <div style={sectionStyle}>
-                                <Box marginTop="16px" display="flex" justify="space-between">
-                                    <Button
-                                        secondary
-                                        type="button"
-                                        onClick={() => handleCancel(form)}
-                                        disabled={disableActions}
-                                    >
-                                        Cancel
-                                    </Button>
-                                    <Button primary type="submit" disabled={disableActions}>
-                                        {disableActions ? "Saving to School Inspection..." : "Save and exit"}
-                                    </Button>
+                                <Box marginTop="16px">
+                                    <ButtonStrip>
+                                        <Button
+                                            secondary
+                                            type="button"
+                                            onClick={() => handleCancel(form)}
+                                            disabled={disableActions}
+                                        >
+                                            Cancel
+                                        </Button>
+                                        <Button primary type="submit" disabled={disableActions}>
+                                            {disableActions ? "Saving to School Inspection..." : "Save and exit"}
+                                        </Button>
+                                    </ButtonStrip>
                                 </Box>
                             </div>
                         </form>
