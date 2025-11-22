@@ -1,8 +1,8 @@
 /* styles.module.css */
-.legendMarginBottom {
+.marginBottom {
     margin-bottom: var(--spacers-dp8, "8px");
 }
-.legendSpacing {
+.marginTopBottom {
     margin-top: var(--spacers-dp8, "8px");
     margin-bottom: var(--spacers-dp8, "8px");
 }
