@@ -234,7 +234,7 @@ export function AppContent() {
     )
 
     return (
-        <Box padding="16px">
+        <Box>
             {tabBar}
 
             {active === ROUTES.PLANNER && (
