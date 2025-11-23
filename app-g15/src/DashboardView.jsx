@@ -37,7 +37,6 @@ const eventQuery = {
         resource: 'tracker/events',
         params: {
             program: 'UxK2o06ScIe', // program id for school inspections
-            order: 'occurredAt:desc',
         }
     }
 }
@@ -167,9 +166,9 @@ const mergeData = (eventsData, metaData) => {
     const orgsWithEvent = metaData.organisationUnits.organisationUnits.filter(org => orgs.has(org.id));
 
     return orgsWithEvent.map(org => {
-        let matchedEvents = eventsData.events.events.filter(event => 
-            event.orgUnit === org.id
-        );
+        let matchedEvents = eventsData.events.events
+            .filter(event => event.orgUnit === org.id)
+            .sort((a, b) => new Date(b.occurredAt) - new Date(a.occurredAt));
 
         let inspections = transformInspection(matchedEvents, metaData);
 
