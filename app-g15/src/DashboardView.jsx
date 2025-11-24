@@ -500,6 +500,8 @@ function DashboardContent({ eventsData }) {
             );
         } else if (indicatorArray[i].dataName === "Tertiary Certified Teachers") {
             setTeachers((teachers) => teachers + Number(indicatorArray[i].dataValue));
+        } else if (indicatorArray[i].dataName === "Lower Secondary Certified Teachers") {
+            setTeachers((teachers) => teachers + Number(indicatorArray[i].dataValue));
         }
         // total numbers of seats
         else if (indicatorArray[i].dataName === "Actual amount of seats") {
