@@ -37,7 +37,6 @@ const eventQuery = {
         resource: 'tracker/events',
         params: {
             program: 'UxK2o06ScIe', // program id for school inspections
-            order: 'occurredAt:desc',
         }
     }
 }
@@ -58,6 +57,17 @@ const metaDataQuery = {
         })
     },
 }
+
+const convertToLikertAnswer = (element) => {
+    switch (element.dataValue) {
+        case "1": return "Strongly disagree";
+        case "2": return "Disagree";
+        case "3": return "Undecided";
+        case "4": return "Agree";
+        case "5": return "Strongly agree";
+        default: return "N/A";
+    };
+};
 
 const getPerformanceIndicators = (inspectionElements) => {
     let seatCount = 0;
@@ -167,9 +177,9 @@ const mergeData = (eventsData, metaData) => {
     const orgsWithEvent = metaData.organisationUnits.organisationUnits.filter(org => orgs.has(org.id));
 
     return orgsWithEvent.map(org => {
-        let matchedEvents = eventsData.events.events.filter(event => 
-            event.orgUnit === org.id
-        );
+        let matchedEvents = eventsData.events.events
+            .filter(event => event.orgUnit === org.id)
+            .sort((a, b) => new Date(b.occurredAt) - new Date(a.occurredAt));
 
         let inspections = transformInspection(matchedEvents, metaData);
 
@@ -248,6 +258,20 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
         const secondElement = second.inspections[0].elements.find(element =>
             element.dataName === firstElement.dataName
         );
+
+        if (firstElement.dataName === "The computer lab is in good condition" || 
+            firstElement.dataName === "The electricity supply is in good condition" ||
+            firstElement.dataName === "The handwashing facilities are in good condition" ||
+            firstElement.dataName === "The school library is in good condition" ||
+            firstElement.dataName === "The yard/playground is kept clean, tidy and safe"
+        ) {
+            return {
+                dataName: firstElement.dataName,
+                firstValue: convertToLikertAnswer(firstElement),
+                secondValue: secondElement ? convertToLikertAnswer(secondElement) : 'N/A',
+                difference: 'N/A'
+            };
+        }
 
         // Some inspections doesnt have values assigned for some data elements:
         const firstValue = parseValue(firstElement.dataValue);
@@ -621,10 +645,22 @@ function DashboardContent({ eventsData }) {
 
                         <ModalContent>
                             {selectedInspection.elements.map((element, key) => 
-                                <Box key={key}>
-                                    <p>{element.dataName}</p>
-                                    <InputField staticStyle value={element.dataValue} readOnly />
-                                </Box>
+                                element.dataName === "The computer lab is in good condition" || 
+                                element.dataName === "The electricity supply is in good condition" ||
+                                element.dataName === "The handwashing facilities are in good condition" ||
+                                element.dataName === "The school library is in good condition" ||
+                                element.dataName === "The yard/playground is kept clean, tidy and safe"
+                                ? (
+                                    <Box key={key}>
+                                        <p>{element.dataName}</p>
+                                        <InputField staticStyle value={convertToLikertAnswer(element)} readOnly />
+                                    </Box>
+                                ) : (
+                                    <Box key={key}>
+                                        <p>{element.dataName}</p>
+                                        <InputField staticStyle value={element.dataValue} readOnly />
+                                    </Box>
+                                )
                             )}
 
                             <h3>Notes</h3>
