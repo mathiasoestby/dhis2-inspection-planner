@@ -263,7 +263,7 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
             firstElement.dataName === "The electricity supply is in good condition" ||
             firstElement.dataName === "The handwashing facilities are in good condition" ||
             firstElement.dataName === "The school library is in good condition" ||
-            firstElement.dataName === "The yard/playground is kept clean, tidy and safe"
+            firstElement.dataName === "The yard/playground is kept clean, tidy and safe" 
         ) {
             return {
                 dataName: firstElement.dataName,
@@ -274,12 +274,15 @@ const compare = (first, second, handleCloseComp, selected, setSelected) => {
         }
 
         // Some inspections doesnt have values assigned for some data elements:
+        // !Hacky solution for renaming the value (could have edited 
+        // the name of dataelement in the dhis-instance instead):
+        const dataname = firstElement.dataName === "Lower Secondary Certified Teachers" ? "Number of teachers" : firstElement.dataName;
         const firstValue = parseValue(firstElement.dataValue);
         const secondValue = parseValue(secondElement?.dataValue);
         const difference = (typeof firstValue === 'number' && typeof secondValue === 'number') ? firstValue - secondValue : 'N/A';
 
         return {
-            dataName: firstElement.dataName, // dataname is same for both
+            dataName: dataname, // dataname is same for both
             firstValue: typeof firstValue === 'boolean' ? String(firstValue) : firstValue,
             secondValue: typeof secondValue === 'boolean' ? String(secondValue) : secondValue,
             difference: difference,
@@ -659,7 +662,8 @@ function DashboardContent({ eventsData }) {
                                     </Box>
                                 ) : (
                                     <Box key={key}>
-                                        <p>{element.dataName}</p>
+                                        {/* hacky solution for renaming the value */}
+                                        <p>{element.dataName==="Lower Secondary Certified Teachers" ? "Number of teachers" : element.dataName}</p>
                                         <InputField staticStyle value={element.dataValue} readOnly />
                                     </Box>
                                 )
